@@ -1,0 +1,15 @@
+/* Import all CSS modules */
+@import './styles/globals.css';
+@import './styles/base.css';
+@import './styles/utilities.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/dashboard.css';
+@import './styles/login.css';
+@import './styles/employees.css';
+@import './styles/performance.css';
+@import './styles/recruitment.css';
+@import './styles/reports.css';
+@import './styles/data-import.css';
+@import './styles/user-management.css';
+
