@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Frontend - Insight-RH</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #0D1B2A;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #1a2837;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Frontend - Insight-RH</h1>
+        
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="admin@techcorp.com">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" value="admin123">
+        </div>
+        
+        <button onclick="testLogin()">🔐 Testar Login</button>
+        <button onclick="testLogout()">🚪 Testar Logout</button>
+        <button onclick="testProfile()">👤 Testar Perfil</button>
+        <button onclick="testColaboradores()">👥 Testar Colaboradores</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+        let authToken = '';
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        async function testLogin() {
+            try {
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                showResult('🔄 Fazendo login...', 'info');
+                
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, senha: password }),
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    authToken = data.data.accessToken;
+                    showResult(`✅ Login realizado com sucesso!\n\nUsuário: ${data.data.usuario.email}\nPerfil: ${data.data.usuario.perfil}\nToken: ${authToken.substring(0, 50)}...`, 'success');
+                } else {
+                    showResult(`❌ Erro no login: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição: ${error.message}`, 'error');
+            }
+        }
+
+        async function testLogout() {
+            try {
+                showResult('🔄 Fazendo logout...', 'info');
+                
+                const response = await fetch(`${API_BASE_URL}/auth/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    authToken = '';
+                    showResult('✅ Logout realizado com sucesso!', 'success');
+                } else {
+                    showResult(`❌ Erro no logout: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição: ${error.message}`, 'error');
+            }
+        }
+
+        async function testProfile() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            try {
+                showResult('🔄 Buscando perfil...', 'info');
+                
+                const response = await fetch(`${API_BASE_URL}/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                    },
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult(`✅ Perfil obtido com sucesso!\n\n${JSON.stringify(data.data, null, 2)}`, 'success');
+                } else {
+                    showResult(`❌ Erro ao buscar perfil: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição: ${error.message}`, 'error');
+            }
+        }
+
+        async function testColaboradores() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            try {
+                showResult('🔄 Buscando colaboradores...', 'info');
+                
+                const response = await fetch(`${API_BASE_URL}/colaboradores`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                    },
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult(`✅ Colaboradores obtidos com sucesso!\n\nTotal: ${data.data.length} colaboradores\n\n${JSON.stringify(data.data, null, 2)}`, 'success');
+                } else {
+                    showResult(`❌ Erro ao buscar colaboradores: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+
+
+
+

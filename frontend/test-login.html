@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Login - Insight RH</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .login-form {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #0D1B2A;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #1B263B;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-form">
+        <h2>🔐 Teste de Login - Insight RH</h2>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" value="admin@techcorp.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Senha:</label>
+                <input type="password" id="password" value="admin123" required>
+            </div>
+            
+            <button type="submit">Entrar</button>
+        </form>
+        
+        <div id="result" class="result"></div>
+        
+        <div class="info" style="margin-top: 20px; padding: 15px; border-radius: 4px;">
+            <strong>📋 Instruções:</strong><br>
+            • Email: admin@techcorp.com<br>
+            • Senha: admin123<br>
+            • O sistema tentará conectar com o servidor real primeiro<br>
+            • Se não conseguir, usará modo demonstração
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.innerHTML = '🔄 Tentando fazer login...';
+            
+            try {
+                // Tentar conectar com servidor real primeiro
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, senha: password })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        resultDiv.className = 'result success';
+                        resultDiv.innerHTML = `
+                            ✅ <strong>Login Realizado com Sucesso!</strong><br>
+                            📧 Email: ${data.data.usuario.email}<br>
+                            👤 Perfil: ${data.data.usuario.perfil}<br>
+                            🔑 Token: ${data.data.accessToken.substring(0, 20)}...
+                        `;
+                    } else {
+                        resultDiv.className = 'result error';
+                        resultDiv.innerHTML = `❌ ${data.error}`;
+                    }
+                } else {
+                    throw new Error('Servidor não respondeu');
+                }
+            } catch (error) {
+                // Modo demonstração
+                console.warn('Servidor não disponível, usando modo demonstração');
+                
+                if (email === 'admin@techcorp.com' && password === 'admin123') {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        ✅ <strong>Login Realizado com Sucesso! (Modo Demonstração)</strong><br>
+                        📧 Email: admin@techcorp.com<br>
+                        👤 Perfil: ADMINISTRADOR<br>
+                        🎭 Modo: Demonstração<br>
+                        <small>ℹ️ Servidor backend não está disponível, usando dados mock</small>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = '❌ Credenciais inválidas';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
