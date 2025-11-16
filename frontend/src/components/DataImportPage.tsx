@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from './ui/alert';
 import { Progress } from './ui/progress';
 import { Upload, FileText, CheckCircle, XCircle, Download, AlertTriangle } from 'lucide-react';
 import { importApi } from '../services/api';
+import { processosSeletivosApi } from '../services/api';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 
@@ -63,19 +64,39 @@ const fileTemplates = [
     name: 'Template Colaboradores',
     description: 'Modelo para importação de dados de colaboradores',
     fileName: 'template_colaboradores.xlsx',
-    columns: ['Nome', 'CPF', 'Email', 'Cargo', 'Departamento', 'Data Admissão', 'Salário']
+    type: 'colaboradores',
+    columns: [
+      'Nome', 'Email', 'Telefone', 'CPF', 'Data Nascimento',
+      'Cargo', 'Departamento', 'Data Admissão', 'Salário',
+      'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'CEP'
+    ],
+    requiredColumns: ['Nome', 'CPF', 'Cargo', 'Data Admissão'],
+    optionalColumns: ['Email', 'Telefone', 'Data Nascimento', 'Departamento', 'Salário', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'CEP']
   },
   {
-    name: 'Template Usuários',
-    description: 'Modelo para importação de usuários do sistema',
-    fileName: 'template_usuarios.xlsx',
-    columns: ['Nome', 'Email', 'Perfil', 'Departamento', 'Status']
+    name: 'Template Candidatos',
+    description: 'Modelo para importação de candidatos',
+    fileName: 'template_candidatos.xlsx',
+    type: 'candidatos',
+    columns: [
+      'Nome', 'Email', 'Telefone', 'CPF', 'Data Nascimento',
+      'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'CEP',
+      'Observações'
+    ],
+    requiredColumns: ['Nome', 'Email', 'Telefone'],
+    optionalColumns: ['CPF', 'Data Nascimento', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'CEP', 'Observações']
   },
   {
     name: 'Template Avaliações',
-    description: 'Modelo para importação de resultados de avaliações',
+    description: 'Modelo para importação de avaliações de desempenho',
     fileName: 'template_avaliacoes.xlsx',
-    columns: ['CPF Colaborador', 'Período', 'Nota', 'Competências', 'Observações']
+    type: 'avaliacoes',
+    columns: [
+      'Colaborador ID', 'Avaliador ID', 'Período',
+      'Data Início', 'Data Fim', 'Objetivos', 'Competências', 'Resultados', 'Observações'
+    ],
+    requiredColumns: ['Colaborador ID', 'Avaliador ID', 'Período', 'Data Início', 'Data Fim'],
+    optionalColumns: ['Objetivos', 'Competências', 'Resultados', 'Observações']
   }
 ];
 
@@ -84,8 +105,12 @@ export function DataImportPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importType, setImportType] = useState<string>('colaboradores');
+  const [processoSeletivoId, setProcessoSeletivoId] = useState<string>('');
+  const [processosSeletivos, setProcessosSeletivos] = useState<Array<{ id: string; tituloVaga: string }>>([]);
+  const [isLoadingProcessos, setIsLoadingProcessos] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [uploadResult, setUploadResult] = useState<{
     success: boolean;
     message: string;
@@ -96,9 +121,41 @@ export function DataImportPage() {
     const fetchImportHistory = async () => {
       try {
         setIsLoadingHistory(true);
-        // O backend não tem endpoint de histórico ainda, então vamos deixar vazio
-        // Quando implementar, usar: const response = await importApi.getImportHistory();
-        setImportHistory([]);
+        const response = await importApi.getImportHistory();
+        if (response.success && response.data) {
+          // Verificar se response.data é um array
+          let dataArray = response.data;
+          
+          // O backend retorna { imports: [], total: 0, page: 1, limit: 10 }
+          if (response.data.imports && Array.isArray(response.data.imports)) {
+            dataArray = response.data.imports;
+          } else if (response.data.data && Array.isArray(response.data.data)) {
+            dataArray = response.data.data;
+          } else if (response.data.items && Array.isArray(response.data.items)) {
+            dataArray = response.data.items;
+          } else if (!Array.isArray(response.data)) {
+            // Se não for array, tentar converter ou usar array vazio
+            console.warn('Histórico de importações não retornou um array:', response.data);
+            setImportHistory([]);
+            return;
+          }
+          
+          // Converter dados do backend para o formato esperado
+          const history = dataArray.map((item: any) => ({
+            id: item.id,
+            fileName: item.fileName || item.nomeArquivo,
+            fileSize: item.fileSize || `${(item.tamanhoArquivo / 1024 / 1024).toFixed(2)} MB`,
+            uploadDate: item.uploadDate || item.dataUpload || item.createdAt,
+            status: item.status === 'SUCESSO' ? 'Sucesso' : item.status === 'ERRO' ? 'Erro' : 'Processando',
+            recordsTotal: item.recordsTotal || item.totalRegistros || 0,
+            recordsValid: item.recordsValid || item.registrosValidos || 0,
+            recordsInvalid: item.recordsInvalid || item.registrosInvalidos || 0,
+            errors: Array.isArray(item.errors) ? item.errors : Array.isArray(item.erros) ? item.erros : []
+          }));
+          setImportHistory(history);
+        } else {
+          setImportHistory([]);
+        }
       } catch (error) {
         console.error('Erro ao carregar histórico de importações:', error);
         setImportHistory([]);
@@ -110,67 +167,275 @@ export function DataImportPage() {
     fetchImportHistory();
   }, []);
 
+  useEffect(() => {
+    const fetchProcessosSeletivos = async () => {
+      if (importType === 'candidatos') {
+        try {
+          setIsLoadingProcessos(true);
+          const response = await processosSeletivosApi.getProcessosSeletivos();
+          if (response.success && response.data) {
+            setProcessosSeletivos(response.data.map((p: any) => ({
+              id: p.id,
+              tituloVaga: p.tituloVaga
+            })));
+          }
+        } catch (error) {
+          console.error('Erro ao carregar processos seletivos:', error);
+        } finally {
+          setIsLoadingProcessos(false);
+        }
+      } else {
+        setProcessosSeletivos([]);
+        setProcessoSeletivoId('');
+      }
+    };
+
+    fetchProcessosSeletivos();
+  }, [importType]);
+
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      validateAndSetFile(file);
+    }
+  };
+
+  const validateAndSetFile = (file: File) => {
+    // Validar tamanho (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadResult({
+        success: false,
+        message: 'Arquivo muito grande',
+        details: ['O arquivo deve ter no máximo 10MB']
+      });
+      return;
+    }
+
+    // Validar extensão
+    const validExtensions = ['.xlsx', '.csv', '.xls'];
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    if (!validExtensions.includes(fileExtension)) {
+      setUploadResult({
+        success: false,
+        message: 'Formato de arquivo inválido',
+        details: ['Apenas arquivos Excel (.xlsx, .xls) e CSV são permitidos']
+      });
+      return;
+    }
+
       setSelectedFile(file);
       setUploadResult(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      validateAndSetFile(file);
     }
   };
 
   const handleUpload = async () => {
     if (!selectedFile) return;
 
+    // Validar processo seletivo para candidatos
+    if (importType === 'candidatos' && !processoSeletivoId) {
+      setUploadResult({
+        success: false,
+        message: 'Processo seletivo obrigatório',
+        details: ['Selecione um processo seletivo para importar candidatos']
+      });
+      return;
+    }
+
     setIsUploading(true);
     setUploadProgress(0);
     setUploadResult(null);
 
     try {
-      // Validar arquivo primeiro
-      const validationResponse = await importApi.validateData(importType, selectedFile);
-      
-      if (!validationResponse.success) {
-        setUploadResult({
-          success: false,
-          message: 'Erro na validação do arquivo',
-          details: validationResponse.error ? [validationResponse.error] : ['Erro desconhecido na validação']
-        });
-        setIsUploading(false);
-        return;
+      // Validar arquivo primeiro (opcional - se falhar, continua com upload)
+      try {
+        const validationResponse = await importApi.validateData(importType, selectedFile);
+        
+        if (!validationResponse.success) {
+          console.warn('Validação prévia falhou, mas continuando com upload:', validationResponse.error);
+        }
+      } catch (validationError) {
+        // Se a validação falhar (ex: backend não está rodando), continua com upload
+        // A validação também acontece durante o upload
+        console.warn('Validação prévia não disponível, continuando com upload:', validationError);
       }
 
       // Simular progresso
       const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => {
+      setUploadProgress((prev) => {
           if (prev >= 90) {
             clearInterval(progressInterval);
             return 90;
-          }
-          return prev + 10;
-        });
-      }, 200);
+        }
+        return prev + 10;
+      });
+    }, 200);
 
       // Fazer upload
-      const response = await importApi.importData(importType, selectedFile);
+      // Para candidatos, precisamos enviar processoSeletivoId no body
+      let response;
+      if (importType === 'candidatos') {
+        // Criar FormData com arquivo e processoSeletivoId
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('processoSeletivoId', processoSeletivoId);
+        
+        // Usar fetch diretamente para enviar FormData com campos adicionais
+        const token = localStorage.getItem('token');
+        const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+        const uploadResponse = await fetch(`${baseUrl}/api/import/candidatos`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const data = await uploadResponse.json();
+        response = {
+          success: uploadResponse.ok && data.success,
+          data: data.data,
+          error: data.error || data.message
+        };
+      } else {
+        response = await importApi.importData(importType, selectedFile);
+      }
       
       clearInterval(progressInterval);
       setUploadProgress(100);
 
       if (response.success && response.data) {
         const result = response.data;
+        
+        // O backend retorna errors como número (quantidade) e results como array com detalhes
+        let errorsArray: any[] = [];
+        
+        // Verificar se há results com erros detalhados
+        if (result.results && Array.isArray(result.results)) {
+          errorsArray = result.results
+            .filter((r: any) => !r.success)
+            .map((r: any) => ({
+              row: r.row || 0,
+              message: r.error || r.message || 'Erro desconhecido'
+            }));
+        } else if (result.errors) {
+          // Se errors for um array, usar diretamente
+          if (Array.isArray(result.errors)) {
+            errorsArray = result.errors.map((e: any) => ({
+              row: e.row || e.linha || e.line || 0,
+              message: e.message || e.mensagem || e.error || 'Erro desconhecido'
+            }));
+          } else if (typeof result.errors === 'object' && result.errors !== null) {
+            // Se for um objeto, tentar converter para array
+            errorsArray = Object.entries(result.errors).map(([key, value]: [string, any]) => ({
+              row: parseInt(key) || 0,
+              message: typeof value === 'string' ? value : value?.message || value?.mensagem || value?.error || 'Erro desconhecido'
+            }));
+          }
+        } else if (result.erros && Array.isArray(result.erros)) {
+          errorsArray = result.erros.map((e: any) => ({
+            row: e.row || e.linha || e.line || 0,
+            message: e.message || e.mensagem || e.error || 'Erro desconhecido'
+          }));
+        }
+        
+        const details = [
+          `Total de registros: ${result.total || result.totalRegistros || 0}`,
+          `Registros importados: ${result.imported || result.registrosImportados || 0}`,
+          `Registros com erro: ${typeof result.errors === 'number' ? result.errors : (result.failed || result.registrosComErro || 0)}`
+        ];
+        
+        // Adicionar erros detalhados se houver
+        if (errorsArray.length > 0) {
+          const errorDetails = errorsArray.slice(0, 10).map((e: any) => {
+            const row = e.row || 0;
+            let message = e.message || e.error || 'Erro desconhecido';
+            
+            // Se a mensagem contém múltiplos erros separados por vírgula, formatar melhor
+            if (message.includes(',')) {
+              const errors = message.split(',').map((err: string) => err.trim());
+              // Retornar cada erro em uma linha separada
+              return errors.map((err: string, idx: number) => 
+                idx === 0 ? `Linha ${row}: ${err}` : `  └─ ${err}`
+              ).join('\n');
+            }
+            
+            return `Linha ${row}: ${message}`;
+          });
+          
+          // Se houver erros formatados com quebras de linha, adicionar separadamente
+          errorDetails.forEach((detail: string) => {
+            if (detail.includes('\n')) {
+              // Dividir em múltiplas linhas
+              const lines = detail.split('\n');
+              details.push(...lines);
+            } else {
+              details.push(detail);
+            }
+          });
+        }
+        
         setUploadResult({
           success: true,
           message: 'Arquivo importado com sucesso!',
-          details: [
-            `Total de registros: ${result.total}`,
-            `Registros importados: ${result.imported}`,
-            `Registros com erro: ${result.failed}`,
-            ...(result.errors?.slice(0, 5).map(e => `Linha ${e.row}: ${e.message}`) || [])
-          ]
+          details
         });
         
+        // Limpar arquivo selecionado
+        setSelectedFile(null);
+        
         // Atualizar histórico
-        // Quando o backend tiver histórico, buscar novamente
+        const historyResponse = await importApi.getImportHistory();
+        if (historyResponse.success && historyResponse.data) {
+          // Verificar se response.data é um array
+          let dataArray = historyResponse.data;
+          
+          // O backend retorna { imports: [], total: 0, page: 1, limit: 10 }
+          if (historyResponse.data.imports && Array.isArray(historyResponse.data.imports)) {
+            dataArray = historyResponse.data.imports;
+          } else if (historyResponse.data.data && Array.isArray(historyResponse.data.data)) {
+            dataArray = historyResponse.data.data;
+          } else if (historyResponse.data.items && Array.isArray(historyResponse.data.items)) {
+            dataArray = historyResponse.data.items;
+          } else if (!Array.isArray(historyResponse.data)) {
+            // Se não for array, não atualizar histórico
+            return;
+          }
+          
+          const history = dataArray.map((item: any) => ({
+            id: item.id,
+            fileName: item.fileName || item.nomeArquivo,
+            fileSize: item.fileSize || `${(item.tamanhoArquivo / 1024 / 1024).toFixed(2)} MB`,
+            uploadDate: item.uploadDate || item.dataUpload || item.createdAt,
+            status: item.status === 'SUCESSO' ? 'Sucesso' : item.status === 'ERRO' ? 'Erro' : 'Processando',
+            recordsTotal: item.recordsTotal || item.totalRegistros || 0,
+            recordsValid: item.recordsValid || item.registrosValidos || 0,
+            recordsInvalid: item.recordsInvalid || item.registrosInvalidos || 0,
+            errors: Array.isArray(item.errors) ? item.errors : Array.isArray(item.erros) ? item.erros : []
+          }));
+          setImportHistory(history);
+        }
       } else {
         setUploadResult({
           success: false,
@@ -193,20 +458,67 @@ export function DataImportPage() {
 
   const handleDownloadTemplate = async (templateType: string) => {
     try {
-      const response = await importApi.getTemplate(templateType);
+      const token = localStorage.getItem('token');
+      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
       
-      if (response.success && response.data) {
-        // Criar link de download
-        const link = document.createElement('a');
-        link.href = response.data.url;
-        link.setAttribute('download', `template_${templateType}.xlsx`);
-        link.setAttribute('target', '_blank');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } else {
-        alert('Erro ao baixar template: ' + (response.error || 'Erro desconhecido'));
+      const response = await fetch(`${baseUrl}/api/import/template/${templateType}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        // Tentar ler como JSON se houver erro
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const errorData = await response.json();
+          alert('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
+        } else {
+          const errorText = await response.text();
+          alert('Erro ao baixar template: ' + errorText);
+        }
+        return;
       }
+
+      // Verificar o Content-Type da resposta
+      const contentType = response.headers.get('content-type');
+      
+      // Ler como array buffer para garantir que seja binário
+      const arrayBuffer = await response.arrayBuffer();
+      
+      // Criar blob com o tipo correto
+      const blob = new Blob([arrayBuffer], {
+        type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      
+      // Verificar se o blob tem tamanho válido (não é JSON de erro)
+      if (blob.size < 100) {
+        // Arquivo muito pequeno, provavelmente é um erro
+        const text = await blob.text();
+        try {
+          const errorData = JSON.parse(text);
+          alert('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
+          return;
+        } catch {
+          // Não é JSON, continuar com download
+        }
+      }
+      
+      // Criar URL do blob e fazer download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `template_${templateType}.xlsx`;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      
+      // Limpar
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
     } catch (error) {
       console.error('Erro ao baixar template:', error);
       alert('Erro ao baixar template. Verifique o console para mais detalhes.');
@@ -255,7 +567,12 @@ export function DataImportPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="importType">Tipo de Importação</Label>
-              <Select value={importType} onValueChange={setImportType}>
+              <Select value={importType} onValueChange={(value) => {
+                setImportType(value);
+                setProcessoSeletivoId('');
+                setSelectedFile(null);
+                setUploadResult(null);
+              }}>
                 <SelectTrigger id="importType">
                   <SelectValue />
                 </SelectTrigger>
@@ -266,7 +583,42 @@ export function DataImportPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+
+            {importType === 'candidatos' && (
+              <div className="space-y-2">
+                <Label htmlFor="processoSeletivo">Processo Seletivo *</Label>
+                <Select 
+                  value={processoSeletivoId} 
+                  onValueChange={setProcessoSeletivoId}
+                  disabled={isLoadingProcessos}
+                >
+                  <SelectTrigger id="processoSeletivo">
+                    <SelectValue placeholder={isLoadingProcessos ? "Carregando..." : "Selecione um processo seletivo"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {processosSeletivos.map((processo) => (
+                      <SelectItem key={processo.id} value={processo.id}>
+                        {processo.tituloVaga}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {processosSeletivos.length === 0 && !isLoadingProcessos && (
+                  <p className="text-sm text-gray-500">Nenhum processo seletivo disponível</p>
+                )}
+              </div>
+            )}
+
+            <div 
+              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+                isDragging 
+                  ? 'border-[#0D1B2A] bg-[#0D1B2A]/5' 
+                  : 'border-gray-300 hover:border-gray-400'
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
               <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <div className="space-y-2">
                 <p className="text-sm text-gray-600">
@@ -335,9 +687,18 @@ export function DataImportPage() {
                 </div>
                 {uploadResult.details && (
                   <div className="mt-2 text-sm space-y-1">
-                    {uploadResult.details.map((detail, index) => (
-                      <div key={index} className="text-gray-600">• {detail}</div>
-                    ))}
+                    {uploadResult.details.map((detail, index) => {
+                      // Se a linha começa com "└─", é um sub-erro
+                      const isSubError = detail.trim().startsWith('└─');
+                      return (
+                        <div 
+                          key={index} 
+                          className={isSubError ? "text-gray-500 ml-4" : "text-gray-600"}
+                        >
+                          {isSubError ? detail : `• ${detail}`}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </Alert>
@@ -360,20 +721,32 @@ export function DataImportPage() {
                   <h4 className="font-medium text-slate-800">{template.name}</h4>
                   <p className="text-sm text-gray-600">{template.description}</p>
                 </div>
-                <div className="text-xs text-gray-500">
-                  <strong>Colunas:</strong> {template.columns.join(', ')}
+                <div className="space-y-2">
+                  <div className="text-xs">
+                    <strong className="text-gray-700">Colunas obrigatórias:</strong>
+                    <div className="mt-1 text-gray-600">
+                      {template.requiredColumns.map((col, idx) => (
+                        <span key={idx} className="inline-block mr-2 mb-1 px-2 py-0.5 bg-red-50 text-red-700 rounded">
+                          {col}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-xs">
+                    <strong className="text-gray-700">Colunas opcionais:</strong>
+                    <div className="mt-1 text-gray-600">
+                      {template.optionalColumns.map((col, idx) => (
+                        <span key={idx} className="inline-block mr-2 mb-1 px-2 py-0.5 bg-gray-50 text-gray-600 rounded">
+                          {col}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    const typeMap: Record<string, string> = {
-                      'Template Colaboradores': 'colaboradores',
-                      'Template Usuários': 'usuarios',
-                      'Template Avaliações': 'avaliacoes'
-                    };
-                    handleDownloadTemplate(typeMap[template.name] || 'colaboradores');
-                  }}
+                  onClick={() => handleDownloadTemplate(template.type)}
                   className="w-full"
                 >
                   <Download className="w-4 h-4 mr-2" />
@@ -466,10 +839,13 @@ export function DataImportPage() {
             <div>
               <h4 className="font-medium text-slate-800 mb-2">Validações</h4>
               <ul className="text-sm text-gray-600 space-y-1">
-                <li>• CPF deve ter formato válido</li>
-                <li>• Email deve ser único no sistema</li>
+                <li>• CPF deve ter formato válido (11 dígitos, apenas números)</li>
+                <li>• Email deve ser único no sistema e ter formato válido</li>
                 <li>• Campos obrigatórios não podem estar vazios</li>
-                <li>• Datas no formato DD/MM/AAAA</li>
+                <li>• Datas no formato DD/MM/AAAA (ex: 15/03/1990)</li>
+                <li>• Telefone no formato (00) 00000-0000 ou (00) 0000-0000</li>
+                <li>• Salário pode ser número com ou sem decimais (ex: 5000 ou 5000.00)</li>
+                <li>• CEP no formato 00000-000 ou apenas números</li>
               </ul>
             </div>
           </div>

@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Edit, Trash2, Shield, Search, RotateCw } from 'lucide-react';
 import { userApi, User } from '../services/api';
 import { colaboradoresApi, Colaborador } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 
 interface UserDisplay {
   id: string;
@@ -42,6 +43,9 @@ const rolePermissions = {
 };
 
 export function UserManagementPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.perfil === 'ADMINISTRADOR';
+  
   const [users, setUsers] = useState<UserDisplay[]>([]);
   const [colaboradores, setColaboradores] = useState<Colaborador[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,6 +56,7 @@ export function UserManagementPage() {
   const [editingUser, setEditingUser] = useState<UserDisplay | null>(null);
   const [editingPermissions, setEditingPermissions] = useState<UserDisplay | null>(null);
   const [userFormData, setUserFormData] = useState({
+    nome: '',
     email: '',
     senha: '',
     role: 'COLABORADOR' as 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR',
@@ -69,7 +74,7 @@ export function UserManagementPage() {
 
     return {
       id: user.id,
-      name: user.colaborador?.nome || user.email.split('@')[0],
+      name: user.nome || user.colaborador?.nome || user.email.split('@')[0],
       email: user.email,
       role: user.perfil,
       status: user.ativo ? 'Ativo' : 'Inativo',
@@ -204,6 +209,7 @@ export function UserManagementPage() {
         }
 
         const response = await userApi.createUser({
+          nome: userFormData.nome || undefined,
           email: userFormData.email,
           senha: userFormData.senha,
           perfil: userFormData.role,
@@ -234,6 +240,7 @@ export function UserManagementPage() {
 
   const resetUserForm = () => {
     setUserFormData({
+      nome: '',
       email: '',
       senha: '',
       role: 'COLABORADOR',
@@ -251,6 +258,7 @@ export function UserManagementPage() {
         const fullUser = response.data;
         setEditingUser(user);
         setUserFormData({
+          nome: fullUser.nome || '',
           email: fullUser.email,
           senha: '',
           role: fullUser.perfil,
@@ -261,6 +269,7 @@ export function UserManagementPage() {
         // Fallback: usar dados do display se a API falhar
         setEditingUser(user);
         setUserFormData({
+          nome: user.name || '',
           email: user.email,
           senha: '',
           role: user.role,
@@ -273,10 +282,11 @@ export function UserManagementPage() {
       // Fallback: usar dados do display
     setEditingUser(user);
     setUserFormData({
+      nome: user.name || '',
       email: user.email,
-        senha: '',
+      senha: '',
       role: user.role,
-        colaboradorId: ''
+      colaboradorId: ''
     });
     setShowUserForm(true);
     }
@@ -421,14 +431,15 @@ export function UserManagementPage() {
           <h1 className="text-2xl font-bold text-slate-800">Gestão de Usuários e Permissões</h1>
           <p className="text-gray-600">Gerencie usuários do sistema e suas permissões</p>
         </div>
-        <Dialog open={showUserForm} onOpenChange={setShowUserForm}>
-          <DialogTrigger asChild>
-            <Button className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
-              <Plus className="w-4 h-4 mr-2" />
-              Novo Usuário
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
+        {isAdmin && (
+          <Dialog open={showUserForm} onOpenChange={setShowUserForm}>
+            <DialogTrigger asChild>
+              <Button className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Usuário
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>
                 {editingUser ? 'Editar Usuário' : 'Novo Usuário'}
@@ -438,6 +449,16 @@ export function UserManagementPage() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleUserSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="nome">Nome</Label>
+                <Input
+                  id="nome"
+                  type="text"
+                  value={userFormData.nome}
+                  onChange={(e) => setUserFormData({ ...userFormData, nome: e.target.value })}
+                  placeholder="Digite o nome do usuário"
+                />
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -549,6 +570,7 @@ export function UserManagementPage() {
             </form>
           </DialogContent>
         </Dialog>
+        )}
       </div>
 
       {/* Search */}

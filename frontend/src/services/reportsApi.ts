@@ -45,16 +45,71 @@ export class ReportsApi extends BaseApi {
   }
 
   /**
-   * Gera um novo relatório
+   * Gera um novo relatório e faz download do arquivo
    * @param type - Tipo de relatório
    * @param filters - Filtros para o relatório
-   * @returns Promise com relatório gerado
+   * @returns Promise com sucesso do download
    */
-  async generateReport(type: string, filters: ReportFilters): Promise<ApiResponse<Report>> {
-    return this.request<Report>('/reports/generate', {
-      method: 'POST',
-      body: JSON.stringify({ type, filters }),
-    });
+  async generateReport(type: string, filters: ReportFilters): Promise<ApiResponse<{ downloaded: boolean }>> {
+    try {
+      const url = `${this.baseURL}/reports/generate`;
+      const token = this.getToken();
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify({ type, filters }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Erro ao gerar relatório' }));
+        throw new Error(errorData.error || 'Erro ao gerar relatório');
+      }
+
+      // Verificar se a resposta é um arquivo (binário)
+      const contentType = response.headers.get('content-type');
+      if (contentType && (contentType.includes('application/pdf') || contentType.includes('spreadsheet'))) {
+        // Fazer download do arquivo
+        const blob = await response.blob();
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = 'relatorio.xlsx';
+        
+        if (contentDisposition) {
+          const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+          if (filenameMatch) {
+            filename = filenameMatch[1];
+          }
+        }
+
+        // Criar link temporário para download
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(downloadUrl);
+
+        return {
+          success: true,
+          data: { downloaded: true },
+        };
+      } else {
+        // Se não for arquivo, tentar ler como JSON
+        const data = await response.json();
+        return data;
+      }
+    } catch (error) {
+      console.error('Erro ao gerar relatório:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Erro ao gerar relatório',
+      };
+    }
   }
 
   /**
@@ -80,5 +135,13 @@ export class ReportsApi extends BaseApi {
 // Instância singleton
 export const reportsApi = new ReportsApi();
 export default reportsApi;
+
+
+
+
+
+
+
+
 
 

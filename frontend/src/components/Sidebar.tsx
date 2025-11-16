@@ -4,7 +4,6 @@ import {
   LayoutDashboard, 
   Users, 
   UserSearch, 
-  TrendingUp, 
   FileText, 
   Upload,
   Shield,
@@ -20,7 +19,6 @@ const menuItems = [
   { id: 'users', label: 'Usuários', icon: Shield, path: '/users' },
   { id: 'employees', label: 'Colaboradores', icon: Users, path: '/employees' },
   { id: 'recruitment', label: 'Recrutamento', icon: UserSearch, path: '/recruitment' },
-  { id: 'performance', label: 'Avaliação', icon: TrendingUp, path: '/performance' },
   { id: 'reports', label: 'Relatórios', icon: FileText, path: '/reports' },
   { id: 'import', label: 'Importação', icon: Upload, path: '/import' },
 ];

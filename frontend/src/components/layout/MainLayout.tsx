@@ -25,6 +25,7 @@ interface MainLayoutProps {
     showUserInfo?: boolean;
     userName?: string;
     userRole?: string;
+    userPerfil?: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
   };
   navbarProps?: {
     title?: string;

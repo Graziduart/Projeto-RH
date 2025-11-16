@@ -125,3 +125,11 @@ export const candidatosApi = new CandidatosApi();
 export default candidatosApi;
 
 
+
+
+
+
+
+
+
+

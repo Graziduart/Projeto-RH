@@ -1,5 +1,6 @@
 import React from 'react';
 import { MainLayout } from './layout/MainLayout';
+import { useAuth } from '../contexts/AuthContext';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -19,9 +20,19 @@ export function Layout({
   showNavbar = true,
   showFooter = false,
   showSidebar = true,
-  userName = "Usuário",
-  userRole = "Usuário"
+  userName: propUserName,
+  userRole: propUserRole
 }: LayoutProps) {
+  const { user } = useAuth();
+  
+  // Usar dados do usuário logado se disponível, senão usar props
+  const userName = user?.colaborador?.nome || user?.email?.split('@')[0] || propUserName || "Usuário";
+  const userRole = user?.perfil === 'ADMINISTRADOR' ? 'Administrador' : 
+                   user?.perfil === 'GESTOR' ? 'Gestor' : 
+                   user?.perfil === 'COLABORADOR' ? 'Colaborador' : 
+                   propUserRole || "Usuário";
+  const userPerfil = user?.perfil;
+
   return (
     <MainLayout
       onLogout={onLogout}
@@ -31,7 +42,8 @@ export function Layout({
       showSidebar={showSidebar}
       sidebarProps={{
         userName,
-        userRole
+        userRole,
+        userPerfil
       }}
       navbarProps={{
         userName

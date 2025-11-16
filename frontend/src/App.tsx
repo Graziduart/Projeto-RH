@@ -5,6 +5,7 @@ import { LoginPage } from './components/LoginPage';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
 import { UserManagementPage } from './components/UserManagementPage';
+import { RegisterUserPage } from './components/RegisterUserPage';
 import { EmployeesPage } from './components/EmployeesPage';
 import { RecruitmentPage } from './components/RecruitmentPage';
 import { PerformancePage } from './components/PerformancePage';
@@ -33,20 +34,36 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function AppRoutes() {
-  const { isAuthenticated, login, logout } = useAuth();
+// Componente para rota de login
+function LoginRoute() {
+  const { isAuthenticated, login } = useAuth();
+  
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  return <LoginPage onLogin={login} />;
+}
 
+// Componente para rotas com layout
+function LayoutRoute({ children, pageTitle }: { children: React.ReactNode; pageTitle: string }) {
+  const { logout } = useAuth();
+  
+  return (
+    <Layout onLogout={logout} pageTitle={pageTitle}>
+      {children}
+    </Layout>
+  );
+}
+
+function AppRoutes() {
   return (
     <Router>
       <Routes>
         {/* Rota de login */}
         <Route 
           path="/login" 
-          element={
-            isAuthenticated ? 
-            <Navigate to="/dashboard" replace /> : 
-            <LoginPage onLogin={login} />
-          } 
+          element={<LoginRoute />} 
         />
         
         {/* Rotas protegidas */}
@@ -54,9 +71,9 @@ function AppRoutes() {
           path="/" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Dashboard">
+              <LayoutRoute pageTitle="Dashboard">
                 <Dashboard />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -65,9 +82,9 @@ function AppRoutes() {
           path="/dashboard" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Dashboard">
+              <LayoutRoute pageTitle="Dashboard">
                 <Dashboard />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -76,9 +93,20 @@ function AppRoutes() {
           path="/users" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Gestão de Usuários">
+              <LayoutRoute pageTitle="Gestão de Usuários">
                 <UserManagementPage />
-              </Layout>
+              </LayoutRoute>
+            </ProtectedRoute>
+          } 
+        />
+        
+        <Route 
+          path="/register-user" 
+          element={
+            <ProtectedRoute>
+              <LayoutRoute pageTitle="Cadastrar Usuário">
+                <RegisterUserPage />
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -87,9 +115,9 @@ function AppRoutes() {
           path="/employees" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Colaboradores">
+              <LayoutRoute pageTitle="Colaboradores">
                 <EmployeesPage />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -98,9 +126,9 @@ function AppRoutes() {
           path="/recruitment" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Recrutamento">
+              <LayoutRoute pageTitle="Recrutamento">
                 <RecruitmentPage />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -109,9 +137,9 @@ function AppRoutes() {
           path="/performance" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Avaliação de Performance">
+              <LayoutRoute pageTitle="Avaliação de Performance">
                 <PerformancePage />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -120,9 +148,9 @@ function AppRoutes() {
           path="/reports" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Relatórios">
+              <LayoutRoute pageTitle="Relatórios">
                 <ReportsPage />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />
@@ -131,9 +159,9 @@ function AppRoutes() {
           path="/import" 
           element={
             <ProtectedRoute>
-              <Layout onLogout={logout} pageTitle="Importação de Dados">
+              <LayoutRoute pageTitle="Importação de Dados">
                 <DataImportPage />
-              </Layout>
+              </LayoutRoute>
             </ProtectedRoute>
           } 
         />

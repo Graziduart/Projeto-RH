@@ -2,6 +2,7 @@ import BaseApi, { ApiResponse } from './baseApi';
 
 export interface User {
   id: string;
+  nome?: string;
   email: string;
   perfil: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
   ativo: boolean;
@@ -21,13 +22,19 @@ export interface User {
 }
 
 export interface CreateUserData {
+  nome?: string;
   email: string;
   senha: string;
   perfil: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
   colaboradorId?: string;
+  // Campos do colaborador (obrigatórios quando não há colaboradorId)
+  cpf?: string;
+  dataNascimento?: string;
+  dataAdmissao?: string;
 }
 
 export interface UpdateUserData {
+  nome?: string;
   email?: string;
   perfil?: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
   ativo?: boolean;
@@ -122,5 +129,10 @@ export class UserApi extends BaseApi {
 // Instância singleton
 export const userApi = new UserApi();
 export default userApi;
+
+
+
+
+
 
 

@@ -158,11 +158,16 @@ export class AuthApi extends BaseApi {
   }
 
   /**
-   * Solicita recuperação de senha
+   * Solicita recuperação de senha - retorna perguntas de segurança
    * @param email - Email do usuário
-   * @returns Promise com resposta da API
+   * @returns Promise com perguntas de segurança e sessionToken
    */
-  async forgotPassword(email: string): Promise<ApiResponse<{ message: string }>> {
+  async forgotPassword(email: string): Promise<ApiResponse<{ 
+    message: string; 
+    sessionToken: string; 
+    perguntaAtual: { tipo: string; pergunta: string; placeholder: string };
+    perguntasDisponiveis: Array<{ tipo: string; pergunta: string; placeholder: string }>;
+  }>> {
     return this.request('/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email }),
@@ -170,9 +175,27 @@ export class AuthApi extends BaseApi {
   }
 
   /**
+   * Valida resposta de segurança
+   * @param sessionToken - Token de sessão
+   * @param tipoPergunta - Tipo da pergunta (cpf ou dataNascimento)
+   * @param resposta - Resposta do usuário
+   * @returns Promise com resetToken
+   */
+  async validateSecurityAnswer(
+    sessionToken: string, 
+    tipoPergunta: 'cpf' | 'dataNascimento', 
+    resposta: string
+  ): Promise<ApiResponse<{ message: string; resetToken: string }>> {
+    return this.request('/auth/validate-security-answer', {
+      method: 'POST',
+      body: JSON.stringify({ sessionToken, tipoPergunta, resposta }),
+    });
+  }
+
+  /**
    * Reseta a senha usando token
    * @param token - Token de recuperação
-   * @param novaSenha - Nova senha
+   * @param senha - Nova senha
    * @returns Promise com resposta da API
    */
   async resetPassword(token: string, novaSenha: string): Promise<ApiResponse<{ message: string }>> {

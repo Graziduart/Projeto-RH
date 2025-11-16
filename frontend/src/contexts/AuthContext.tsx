@@ -92,6 +92,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (response.success && response.data) {
         setUser(response.data);
       } else {
+        // Se o erro for de sessão expirada, limpar tokens
+        if (response.error?.includes('expirada') || response.error?.includes('expirado')) {
+          authApi.clearToken();
+        }
         setUser(null);
       }
     } catch (error) {

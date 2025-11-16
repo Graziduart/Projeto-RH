@@ -4,11 +4,11 @@ import {
   LayoutDashboard, 
   Users, 
   UserSearch, 
-  TrendingUp, 
   FileText, 
   Upload,
   Shield,
-  LogOut 
+  LogOut,
+  UserPlus
 } from 'lucide-react';
 
 interface MenuItem {
@@ -29,6 +29,7 @@ interface SidebarProps {
   showUserInfo?: boolean;
   userName?: string;
   userRole?: string;
+  userPerfil?: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
 }
 
 const defaultMenuItems: MenuItem[] = [
@@ -36,9 +37,12 @@ const defaultMenuItems: MenuItem[] = [
   { id: 'users', label: 'Usuários', icon: Shield, path: '/users' },
   { id: 'employees', label: 'Colaboradores', icon: Users, path: '/employees' },
   { id: 'recruitment', label: 'Recrutamento', icon: UserSearch, path: '/recruitment' },
-  { id: 'performance', label: 'Avaliação', icon: TrendingUp, path: '/performance' },
   { id: 'reports', label: 'Relatórios', icon: FileText, path: '/reports' },
   { id: 'import', label: 'Importação', icon: Upload, path: '/import' },
+];
+
+const adminMenuItems: MenuItem[] = [
+  { id: 'register-user', label: 'Cadastrar Usuário', icon: UserPlus, path: '/register-user' },
 ];
 
 export function Sidebar({ 
@@ -46,14 +50,22 @@ export function Sidebar({
   logo,
   companyName = "Insight-RH",
   companyDescription = "Sistema de Gestão",
-  menuItems = defaultMenuItems,
+  menuItems: propMenuItems,
   showLogo = true,
   showUserInfo = true,
   userName = "Usuário",
-  userRole = "Usuário"
+  userRole = "Usuário",
+  userPerfil
 }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Combinar menu items padrão com items de admin se o usuário for admin
+  const menuItems = propMenuItems || defaultMenuItems;
+  const isAdmin = userPerfil === 'ADMINISTRADOR';
+  const allMenuItems = isAdmin 
+    ? [...menuItems, ...adminMenuItems]
+    : menuItems;
 
   const handleLogout = () => {
     onLogout();
@@ -124,7 +136,7 @@ export function Sidebar({
       {/* Navigation */}
       <nav className="flex-1 p-4">
         <ul className="space-y-2">
-          {menuItems.map((item) => {
+          {allMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             

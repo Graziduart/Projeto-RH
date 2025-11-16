@@ -83,15 +83,9 @@ export function ReportsPage() {
       // O backend retorna arquivo binário, então precisamos ajustar
       const response = await reportsApi.generateReport(filters.type, reportFilters);
       
-      if (response.success && response.data) {
-        // Se a API retornar dados, usar
-        setReportResult({
-          title: `Relatório de ${filters.type}`,
-          description: `Relatório gerado com sucesso`,
-          data: Array.isArray(response.data) ? response.data : [],
-          totalRecords: Array.isArray(response.data) ? response.data.length : 0
-        });
-        setCurrentTab('view');
+      if (response.success) {
+        // Download iniciado com sucesso
+        alert('Relatório gerado com sucesso! O download foi iniciado.');
       } else {
         alert('Erro ao gerar relatório: ' + (response.error || 'Erro desconhecido'));
       }

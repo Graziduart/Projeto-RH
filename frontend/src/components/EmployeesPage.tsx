@@ -115,13 +115,23 @@ export function EmployeesPage() {
         return;
       }
 
-      const employeeData = {
-        ...formData,
+      const employeeData: any = {
+        nome: formData.nome,
+        cargo: formData.cargo,
+        departamento: formData.departamento || undefined,
         cpf: cpfNumbers, // Enviar apenas números para o backend
         salario: formData.salario ? parseFloat(formData.salario) : undefined,
-        dataNascimento: new Date(formData.dataNascimento),
-        dataAdmissao: new Date(formData.dataAdmissao),
+        dataNascimento: formData.dataNascimento ? new Date(formData.dataNascimento).toISOString() : undefined,
+        dataAdmissao: formData.dataAdmissao ? new Date(formData.dataAdmissao).toISOString() : undefined,
+        ativo: formData.ativo
       };
+      
+      // Remover campos undefined
+      Object.keys(employeeData).forEach(key => {
+        if (employeeData[key] === undefined || employeeData[key] === '') {
+          delete employeeData[key];
+        }
+      });
 
       if (editingEmployee) {
         const response = await colaboradoresApi.updateColaborador(editingEmployee.id, employeeData);
@@ -164,18 +174,18 @@ export function EmployeesPage() {
   const handleEdit = (employee: Employee) => {
     setEditingEmployee(employee);
     // Formatar CPF ao editar (caso venha sem formatação do backend)
-    const cpfFormatted = employee.cpf.includes('.') || employee.cpf.includes('-') 
+    const cpfFormatted = employee.cpf && (employee.cpf.includes('.') || employee.cpf.includes('-'))
       ? employee.cpf 
-      : formatCPF(employee.cpf);
+      : formatCPF(employee.cpf || '');
     setFormData({
-      nome: employee.nome,
-      cargo: employee.cargo,
-      departamento: employee.departamento,
-      cpf: cpfFormatted,
-      dataNascimento: employee.dataNascimento.split('T')[0],
+      nome: employee.nome || '',
+      cargo: employee.cargo || '',
+      departamento: employee.departamento || '',
+      cpf: cpfFormatted || '',
+      dataNascimento: employee.dataNascimento ? employee.dataNascimento.split('T')[0] : '',
       salario: employee.salario?.toString() || '',
-      dataAdmissao: employee.dataAdmissao.split('T')[0],
-      ativo: employee.ativo
+      dataAdmissao: employee.dataAdmissao ? employee.dataAdmissao.split('T')[0] : '',
+      ativo: employee.ativo !== undefined ? employee.ativo : true
     });
     setShowForm(true);
   };
@@ -268,7 +278,7 @@ export function EmployeesPage() {
                 <Label htmlFor="nome">Nome Completo</Label>
                 <Input
                   id="nome"
-                  value={formData.nome}
+                  value={formData.nome || ''}
                   onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                   required
                 />
@@ -277,7 +287,7 @@ export function EmployeesPage() {
                 <Label htmlFor="cargo">Cargo</Label>
                 <Input
                   id="cargo"
-                  value={formData.cargo}
+                  value={formData.cargo || ''}
                   onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
                   required
                 />
@@ -286,9 +296,8 @@ export function EmployeesPage() {
                 <Label htmlFor="departamento">Departamento</Label>
                 <Input
                   id="departamento"
-                  value={formData.departamento}
+                  value={formData.departamento || ''}
                   onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                  required
                 />
               </div>
               <div className="space-y-2">
@@ -296,7 +305,7 @@ export function EmployeesPage() {
                 <Input
                   id="cpf"
                   type="text"
-                  value={formData.cpf}
+                  value={formData.cpf || ''}
                   onChange={handleCPFChange}
                   placeholder="000.000.000-00"
                   maxLength={14}
@@ -315,7 +324,7 @@ export function EmployeesPage() {
                 <Input
                   id="dataNascimento"
                   type="date"
-                  value={formData.dataNascimento}
+                  value={formData.dataNascimento || ''}
                   onChange={(e) => setFormData({ ...formData, dataNascimento: e.target.value })}
                   required
                 />
@@ -326,7 +335,7 @@ export function EmployeesPage() {
                   id="salario"
                   type="number"
                   step="0.01"
-                  value={formData.salario}
+                  value={formData.salario || ''}
                   onChange={(e) => setFormData({ ...formData, salario: e.target.value })}
                 />
               </div>
@@ -335,7 +344,7 @@ export function EmployeesPage() {
                 <Input
                   id="dataAdmissao"
                   type="date"
-                  value={formData.dataAdmissao}
+                  value={formData.dataAdmissao || ''}
                   onChange={(e) => setFormData({ ...formData, dataAdmissao: e.target.value })}
                   required
                 />

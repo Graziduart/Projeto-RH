@@ -139,3 +139,11 @@ export const avaliacoesApi = new AvaliacoesApi();
 export default avaliacoesApi;
 
 
+
+
+
+
+
+
+
+
