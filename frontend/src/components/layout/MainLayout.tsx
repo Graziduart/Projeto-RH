@@ -2,6 +2,9 @@ import React from 'react';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { useModal } from '../../contexts/ModalContext';
+import '../../styles/modern-styles.css';
+import './MainLayout.css';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -29,13 +32,7 @@ interface MainLayoutProps {
   };
   navbarProps?: {
     title?: string;
-    showSearch?: boolean;
-    showNotifications?: boolean;
-    showUserMenu?: boolean;
     userName?: string;
-    onSearch?: (query: string) => void;
-    onNotificationClick?: () => void;
-    onUserMenuClick?: () => void;
   };
   footerProps?: {
     showSocialLinks?: boolean;
@@ -48,7 +45,7 @@ interface MainLayoutProps {
 export function MainLayout({ 
   children, 
   onLogout,
-  showNavbar = true,
+  showNavbar = true, // Sempre mostrar navbar por padrão
   showFooter = true,
   showSidebar = true,
   pageTitle = "Dashboard",
@@ -56,8 +53,14 @@ export function MainLayout({
   navbarProps = {},
   footerProps = {}
 }: MainLayoutProps) {
+  const { isAnyModalOpen } = useModal();
+  
+  // Garantir que showNavbar sempre seja true a menos que explicitamente false
+  // O header só deve ser ocultado quando há modais abertos E showNavbar for true
+  const shouldShowNavbar = showNavbar !== false && !isAnyModalOpen;
+  
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="modern-layout-wrapper">
       {/* Sidebar */}
       {showSidebar && (
         <Sidebar 
@@ -67,18 +70,19 @@ export function MainLayout({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Navbar */}
-        {showNavbar && (
+      <div className="modern-layout-content">
+        {/* Navbar - Sempre mostrar, exceto quando houver modais abertos */}
+        {shouldShowNavbar && (
           <Navbar 
             title={pageTitle}
+            onLogout={onLogout}
             {...navbarProps}
           />
         )}
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto bg-gray-50">
-          <div className="p-6">
+        <main className="modern-layout-main">
+          <div className="modern-layout-main-inner">
             {children}
           </div>
         </main>

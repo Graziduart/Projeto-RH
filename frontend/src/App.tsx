@@ -1,6 +1,8 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ModalProvider } from './contexts/ModalContext';
+import { Toaster } from './components/ui/sonner';
 import { LoginPage } from './components/LoginPage';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
@@ -8,7 +10,6 @@ import { UserManagementPage } from './components/UserManagementPage';
 import { RegisterUserPage } from './components/RegisterUserPage';
 import { EmployeesPage } from './components/EmployeesPage';
 import { RecruitmentPage } from './components/RecruitmentPage';
-import { PerformancePage } from './components/PerformancePage';
 import { ReportsPage } from './components/ReportsPage';
 import { DataImportPage } from './components/DataImportPage';
 
@@ -50,7 +51,13 @@ function LayoutRoute({ children, pageTitle }: { children: React.ReactNode; pageT
   const { logout } = useAuth();
   
   return (
-    <Layout onLogout={logout} pageTitle={pageTitle}>
+    <Layout 
+      onLogout={logout} 
+      pageTitle={pageTitle}
+      showNavbar={true} // Sempre mostrar header em todas as páginas
+      showSidebar={true}
+      showFooter={false}
+    >
       {children}
     </Layout>
   );
@@ -58,8 +65,7 @@ function LayoutRoute({ children, pageTitle }: { children: React.ReactNode; pageT
 
 function AppRoutes() {
   return (
-    <Router>
-      <Routes>
+    <Routes>
         {/* Rota de login */}
         <Route 
           path="/login" 
@@ -134,17 +140,6 @@ function AppRoutes() {
         />
         
         <Route 
-          path="/performance" 
-          element={
-            <ProtectedRoute>
-              <LayoutRoute pageTitle="Avaliação de Performance">
-                <PerformancePage />
-              </LayoutRoute>
-            </ProtectedRoute>
-          } 
-        />
-        
-        <Route 
           path="/reports" 
           element={
             <ProtectedRoute>
@@ -169,14 +164,18 @@ function AppRoutes() {
         {/* Rota padrão - redireciona para dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </Router>
   );
 }
 
 export default function App() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <Router>
+        <ModalProvider>
+          <AppRoutes />
+          <Toaster />
+        </ModalProvider>
+      </Router>
     </AuthProvider>
   );
 }

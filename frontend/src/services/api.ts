@@ -20,11 +20,6 @@ export type {
   CreateProcessoSeletivoData, 
   UpdateProcessoSeletivoData 
 } from './processosSeletivosApi';
-export type { 
-  AvaliacaoDesempenho, 
-  CreateAvaliacaoData, 
-  UpdateAvaliacaoData 
-} from './avaliacoesApi';
 export type { DashboardData, AnalyticsData } from './analyticsApi';
 export type { Report, ReportFilters } from './reportsApi';
 export type { ImportResult } from './importApi';
@@ -35,7 +30,6 @@ export { authApi, AuthApi } from './authApi';
 export { colaboradoresApi, ColaboradoresApi } from './colaboradoresApi';
 export { candidatosApi, CandidatosApi } from './candidatosApi';
 export { processosSeletivosApi, ProcessosSeletivosApi } from './processosSeletivosApi';
-export { avaliacoesApi, AvaliacoesApi } from './avaliacoesApi';
 export { analyticsApi, AnalyticsApi } from './analyticsApi';
 export { reportsApi, ReportsApi } from './reportsApi';
 export { importApi, ImportApi } from './importApi';
@@ -49,7 +43,6 @@ import { authApi } from './authApi';
 import { colaboradoresApi } from './colaboradoresApi';
 import { candidatosApi } from './candidatosApi';
 import { processosSeletivosApi } from './processosSeletivosApi';
-import { avaliacoesApi } from './avaliacoesApi';
 import { analyticsApi } from './analyticsApi';
 import { reportsApi } from './reportsApi';
 import { importApi } from './importApi';
@@ -133,27 +126,6 @@ class ApiService {
 
   async deleteCandidato(id: string) {
     return candidatosApi.deleteCandidato(id);
-  }
-
-  // Avaliações methods
-  async getAvaliacoes() {
-    return avaliacoesApi.getAvaliacoes();
-  }
-
-  async getAvaliacao(id: string) {
-    return avaliacoesApi.getAvaliacao(id);
-  }
-
-  async createAvaliacao(data: any) {
-    return avaliacoesApi.createAvaliacao(data);
-  }
-
-  async updateAvaliacao(id: string, data: any) {
-    return avaliacoesApi.updateAvaliacao(id, data);
-  }
-
-  async deleteAvaliacao(id: string) {
-    return avaliacoesApi.deleteAvaliacao(id);
   }
 
   // Analytics methods

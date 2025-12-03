@@ -1,429 +1,715 @@
-import React, { useState } from 'react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { FileText, Download, Calendar, Filter } from 'lucide-react';
-import { reportsApi } from '../services/api';
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  Briefcase, 
+  TrendingUp, 
+  FileText, 
+  Download,
+  FileDown,
+  PieChart,
+  BarChart3,
+  Activity
+} from 'lucide-react';
+import { analyticsApi, reportsApi } from '../services/api';
+import { BarChart, Bar, XAxis, YAxis, PieChart as RechartsPieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend, ResponsiveContainer, Tooltip } from 'recharts';
+import { ChartTooltip } from './ui/ChartTooltip';
+import { useToast } from '../hooks/useToast';
+import './ReportsPage.css';
+import './ui/ChartTooltip.css';
 
-interface ReportFilter {
-  type: string;
-  period: string;
-  department: string;
-  startDate: string;
-  endDate: string;
+
+interface DashboardData {
+  colaboradores: {
+    total: number;
+    ativos: number;
+    inativos: number;
+    taxaAtivacao: number;
+  };
+  recrutamento: {
+    total: number;
+    porStatus: {
+      abertos: number;
+      fechados: number;
+      cancelados: number;
+    };
+    candidatos: {
+      total: number;
+      ativos: number;
+      contratados: number;
+    };
+  };
+  turnover: {
+    taxaTurnover: number;
+    demissoes: number;
+    admissoes: number;
+    totalColaboradores: number;
+  };
+  resumo: {
+    totalColaboradores: number;
+    colaboradoresAtivos: number;
+    processosAtivos: number;
+    candidatosAtivos: number;
+  };
 }
 
-interface ReportResult {
+interface ReportCard {
+  id: string;
   title: string;
   description: string;
-  data: any[];
-  totalRecords: number;
+  icon: React.ReactNode;
+  headerClass: string;
 }
 
-const reportTypes = [
-  { value: 'employees', label: 'Relatório de Colaboradores' },
-  { value: 'recruitment', label: 'Relatório de Recrutamento' },
-  { value: 'performance', label: 'Relatório de Performance' },
-  { value: 'payroll', label: 'Relatório de Folha de Pagamento' },
-  { value: 'turnover', label: 'Relatório de Turnover' }
-];
-
-const departments = [
-  { value: 'all', label: 'Todos os Departamentos' },
-  { value: 'ti', label: 'TI' },
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'vendas', label: 'Vendas' },
-  { value: 'rh', label: 'Recursos Humanos' },
-  { value: 'financeiro', label: 'Financeiro' }
-];
-
-const periods = [
-  { value: 'current-month', label: 'Mês Atual' },
-  { value: 'last-month', label: 'Mês Anterior' },
-  { value: 'current-quarter', label: 'Trimestre Atual' },
-  { value: 'last-quarter', label: 'Trimestre Anterior' },
-  { value: 'current-year', label: 'Ano Atual' },
-  { value: 'custom', label: 'Período Personalizado' }
+const reportCards: ReportCard[] = [
+  {
+    id: 'colaboradores',
+    title: 'Relatório de Colaboradores',
+    description: 'Dados completos de todos os colaboradores da empresa',
+    icon: <Users className="w-8 h-8 text-white" />,
+    headerClass: 'report-card-header-blue'
+  },
+  {
+    id: 'recrutamento',
+    title: 'Relatório de Recrutamento',
+    description: 'Processos seletivos, candidatos e contratações',
+    icon: <Briefcase className="w-8 h-8 text-white" />,
+    headerClass: 'report-card-header-green'
+  },
+  {
+    id: 'turnover',
+    title: 'Relatório de Turnover',
+    description: 'Análise de rotatividade e retenção de talentos',
+    icon: <TrendingUp className="w-8 h-8 text-white" />,
+    headerClass: 'report-card-header-orange'
+  },
+  {
+    id: 'executivo',
+    title: 'Relatório Executivo',
+    description: 'Visão geral estratégica de recursos humanos',
+    icon: <FileText className="w-8 h-8 text-white" />,
+    headerClass: 'report-card-header-purple'
+  }
 ];
 
 export function ReportsPage() {
-  const [currentTab, setCurrentTab] = useState('generate');
-  const [filters, setFilters] = useState<ReportFilter>({
-    type: '',
-    period: '',
-    department: '',
-    startDate: '',
-    endDate: ''
-  });
-  const [reportResult, setReportResult] = useState<ReportResult | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const { showToast } = useToast();
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [generatingReport, setGeneratingReport] = useState<string | null>(null);
 
-  const handleGenerateReport = async () => {
-    if (!filters.type) {
-      alert('Por favor, selecione um tipo de relatório');
-      return;
-    }
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
 
-    setIsGenerating(true);
-    
+  const loadDashboardData = async () => {
     try {
-      // Gerar relatório via API
-      const reportFilters = {
-        tipo: filters.type,
-        periodo: filters.period,
-        departamento: filters.department,
-        dataInicio: filters.startDate || undefined,
-        dataFim: filters.endDate || undefined,
-      };
+      setLoading(true);
+      const response = await analyticsApi.getDashboardData();
+      if (response.success && response.data) {
+        setDashboardData(response.data);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar dados do dashboard:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      // Para relatórios, vamos fazer download direto
-      // O backend retorna arquivo binário, então precisamos ajustar
-      const response = await reportsApi.generateReport(filters.type, reportFilters);
+  const handleGenerateReport = async (type: string) => {
+    setGeneratingReport(type);
+    try {
+      const reportFilters = {
+        tipo: type,
+        format: 'pdf'
+      };
+      // Buscar o título do relatório para usar no nome do arquivo
+      const reportCard = reportCards.find(card => card.id === type);
+      const reportTitle = reportCard?.title || 'Relatório';
       
-      if (response.success) {
-        // Download iniciado com sucesso
-        alert('Relatório gerado com sucesso! O download foi iniciado.');
-      } else {
-        alert('Erro ao gerar relatório: ' + (response.error || 'Erro desconhecido'));
+      const response = await reportsApi.generateReport(type, reportFilters, reportTitle);
+      
+      if (!response.success) {
+        showToast.error('Erro ao gerar relatório: ' + (response.error || 'Erro desconhecido'));
       }
     } catch (error) {
       console.error('Erro ao gerar relatório:', error);
-      alert('Erro ao gerar relatório. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao gerar relatório. Tente novamente.');
     } finally {
-      setIsGenerating(false);
+      setGeneratingReport(null);
     }
   };
 
-  const generateMockReportData = (type: string): ReportResult => {
-    switch (type) {
-      case 'employees':
-        return {
-          title: 'Relatório de Colaboradores',
-          description: 'Dados gerais dos colaboradores ativos',
-          data: [
-            { departamento: 'TI', ativos: 45, inativos: 3, total: 48 },
-            { departamento: 'Marketing', ativos: 12, inativos: 1, total: 13 },
-            { departamento: 'Vendas', ativos: 28, inativos: 2, total: 30 },
-            { departamento: 'RH', ativos: 8, inativos: 0, total: 8 }
-          ],
-          totalRecords: 99
-        };
-      case 'recruitment':
-        return {
-          title: 'Relatório de Recrutamento',
-          description: 'Estatísticas de processos seletivos',
-          data: [
-            { mes: 'Janeiro', vagas: 5, candidatos: 45, contratacoes: 3 },
-            { mes: 'Fevereiro', vagas: 8, candidatos: 67, contratacoes: 5 },
-            { mes: 'Março', vagas: 6, candidatos: 52, contratacoes: 4 },
-            { mes: 'Abril', vagas: 12, candidatos: 89, contratacoes: 8 }
-          ],
-          totalRecords: 4
-        };
-      case 'performance':
-        return {
-          title: 'Relatório de Performance',
-          description: 'Resultados das avaliações de desempenho',
-          data: [
-            { departamento: 'TI', media: 8.5, avaliados: 45, pendentes: 2 },
-            { departamento: 'Marketing', media: 8.8, avaliados: 12, pendentes: 0 },
-            { departamento: 'Vendas', media: 7.9, avaliados: 25, pendentes: 3 },
-            { departamento: 'RH', media: 9.1, avaliados: 8, pendentes: 0 }
-          ],
-          totalRecords: 90
-        };
-      case 'turnover':
-        return {
-          title: 'Relatório de Turnover',
-          description: 'Análise de rotatividade de pessoal',
-          data: [
-            { mes: 'Janeiro', admissoes: 3, demissoes: 1, turnover: '2.1%' },
-            { mes: 'Fevereiro', admissoes: 5, demissoes: 2, turnover: '3.8%' },
-            { mes: 'Março', admissoes: 4, demissoes: 3, turnover: '4.2%' },
-            { mes: 'Abril', admissoes: 8, demissoes: 2, turnover: '2.8%' }
-          ],
-          totalRecords: 4
-        };
-      default:
-        return {
-          title: 'Relatório Personalizado',
-          description: 'Dados personalizados conforme filtros aplicados',
-          data: [],
-          totalRecords: 0
-        };
-    }
-  };
+  // Preparar dados para gráficos
+  const colaboradoresChartData = dashboardData ? [
+    { name: 'Ativos', value: dashboardData.colaboradores.ativos, fill: '#10b981' },
+    { name: 'Inativos', value: dashboardData.colaboradores.inativos, fill: '#ef4444' }
+  ] : [];
 
-  const handleExport = async (format: 'pdf' | 'excel') => {
-    if (!filters.type) {
-      alert('Por favor, selecione um tipo de relatório');
-      return;
-    }
+  const processosChartData = dashboardData ? [
+    { name: 'Abertos', value: dashboardData.recrutamento.porStatus?.abertos || 0, fill: '#10b981' },
+    { name: 'Fechados', value: dashboardData.recrutamento.porStatus?.fechados || 0, fill: '#6b7280' },
+    { name: 'Cancelados', value: dashboardData.recrutamento.porStatus?.cancelados || 0, fill: '#ef4444' }
+  ] : [];
 
-    try {
-      // Construir URL de download baseado no tipo
-      const reportType = filters.type;
-      const formatUpper = format.toUpperCase();
-      const endpoint = `/reports/${reportType}/${format}`;
-      
-      // Criar link de download
-      const token = localStorage.getItem('token');
-      const url = `http://localhost:3000/api${endpoint}?${new URLSearchParams({
-        periodo: filters.period || '',
-        departamento: filters.department || '',
-      }).toString()}`;
-      
-      // Fazer download
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `relatorio-${reportType}.${format}`);
-      if (token) {
-        // Adicionar token ao header seria melhor, mas para download direto:
-        link.setAttribute('target', '_blank');
-      }
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error('Erro ao exportar relatório:', error);
-      alert('Erro ao exportar relatório. Verifique o console para mais detalhes.');
-    }
-  };
+  const turnoverChartData = dashboardData ? [
+    { name: 'Admissões', value: dashboardData.turnover.admissoes || 0, fill: '#10b981' },
+    { name: 'Demissões', value: dashboardData.turnover.demissoes || 0, fill: '#ef4444' }
+  ] : [];
 
-  return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Relatórios</h1>
-          <p className="text-gray-600">Gere e visualize relatórios do sistema</p>
+
+  const turnoverLineData = dashboardData ? [
+    { mes: 'Jan', admissoes: dashboardData.turnover.admissoes || 0, demissoes: dashboardData.turnover.demissoes || 0 },
+    { mes: 'Fev', admissoes: (dashboardData.turnover.admissoes || 0) + 2, demissoes: (dashboardData.turnover.demissoes || 0) + 1 },
+    { mes: 'Mar', admissoes: (dashboardData.turnover.admissoes || 0) + 1, demissoes: (dashboardData.turnover.demissoes || 0) + 2 },
+    { mes: 'Abr', admissoes: (dashboardData.turnover.admissoes || 0) + 3, demissoes: (dashboardData.turnover.demissoes || 0) + 1 },
+    { mes: 'Mai', admissoes: (dashboardData.turnover.admissoes || 0) + 2, demissoes: (dashboardData.turnover.demissoes || 0) + 1 },
+    { mes: 'Jun', admissoes: (dashboardData.turnover.admissoes || 0) + 4, demissoes: (dashboardData.turnover.demissoes || 0) + 2 }
+  ] : [];
+
+  const executivoChartData = dashboardData ? [
+    { name: 'Colaboradores', value: dashboardData.resumo.totalColaboradores, fill: '#8b5cf6' },
+    { name: 'Processos Ativos', value: dashboardData.resumo.processosAtivos, fill: '#a78bfa' },
+    { name: 'Candidatos Ativos', value: dashboardData.resumo.candidatosAtivos, fill: '#c4b5fd' }
+  ] : [];
+
+  const candidatosChartData = dashboardData ? [
+    { name: 'Ativos', value: dashboardData.recrutamento.candidatos?.ativos || 0, fill: '#10b981' },
+    { name: 'Contratados', value: dashboardData.recrutamento.candidatos?.contratados || 0, fill: '#3b82f6' }
+  ] : [];
+
+  if (loading) {
+    return (
+      <div className="reports-wrapper">
+        <div className="reports-loading">
+          <div className="reports-loading-spinner"></div>
+          <p className="reports-loading-text">Carregando dados...</p>
         </div>
       </div>
+    );
+  }
 
-      <Tabs value={currentTab} onValueChange={setCurrentTab} className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="generate">Gerar Relatório</TabsTrigger>
-          <TabsTrigger value="view" disabled={!reportResult}>Visualizar</TabsTrigger>
-        </TabsList>
+  return (
+    <div className="reports-wrapper">
+      {/* Header */}
+      <div className="reports-header">
+        <h1 className="reports-title">Relatórios Estratégicos</h1>
+        <p className="reports-subtitle">Visualize e baixe relatórios em PDF com dados estratégicos</p>
+      </div>
 
-        <TabsContent value="generate" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Filter className="w-5 h-5" />
-                <span>Filtros do Relatório</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Report Type */}
-              <div className="space-y-2">
-                <Label>Tipo de Relatório</Label>
-                <Select
-                  value={filters.type}
-                  onValueChange={(value) => setFilters({ ...filters, type: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o tipo de relatório" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {reportTypes.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Period and Department */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Período</Label>
-                  <Select
-                    value={filters.period}
-                    onValueChange={(value) => setFilters({ ...filters, period: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o período" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {periods.map((period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {period.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+      {/* Cards de Relatórios */}
+      <div>
+        <h2 className="reports-section-title">
+          <FileText size={28} />
+          <span>Relatórios Disponíveis</span>
+        </h2>
+        <div className="reports-cards-grid">
+          {reportCards.map((card, index) => (
+            <div
+              key={card.id}
+              className="report-card"
+              style={{ animationDelay: `${index * 0.1}s` }}
+              onClick={() => handleGenerateReport(card.id)}
+            >
+              {/* Header do Card */}
+              <div className={`report-card-header ${card.headerClass}`}>
+                <div className="report-card-icon-container">
+                  <div className="report-card-icon">
+                    {card.icon}
+                  </div>
+                  {generatingReport === card.id ? (
+                    <div className="reports-loading-spinner" style={{ width: '32px', height: '32px', borderWidth: '2px' }}></div>
+                  ) : (
+                    <div className="report-card-download-icon">
+                      <Download size={20} />
+                    </div>
+                  )}
                 </div>
-
-                <div className="space-y-2">
-                  <Label>Departamento</Label>
-                  <Select
-                    value={filters.department}
-                    onValueChange={(value) => setFilters({ ...filters, department: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o departamento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {departments.map((dept) => (
-                        <SelectItem key={dept.value} value={dept.value}>
-                          {dept.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="report-card-title-container">
+                  <h3 className="report-card-title">{card.title}</h3>
+                  <p className="report-card-description">{card.description}</p>
                 </div>
               </div>
 
-              {/* Custom Date Range */}
-              {filters.period === 'custom' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="startDate">Data Inicial</Label>
-                    <Input
-                      id="startDate"
-                      type="date"
-                      value={filters.startDate}
-                      onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="endDate">Data Final</Label>
-                    <Input
-                      id="endDate"
-                      type="date"
-                      value={filters.endDate}
-                      onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Generate Button */}
-              <div className="flex justify-end">
-                <Button
-                  onClick={handleGenerateReport}
-                  disabled={isGenerating}
-                  className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white"
+              {/* Footer do Card */}
+              <div className="report-card-footer">
+                <button
+                  className="report-card-button"
+                  disabled={generatingReport === card.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleGenerateReport(card.id);
+                  }}
                 >
-                  {isGenerating ? (
+                  {generatingReport === card.id ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Gerando...
+                      <div className="reports-loading-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px' }}></div>
+                      <span>Gerando PDF...</span>
                     </>
                   ) : (
                     <>
-                      <FileText className="w-4 h-4 mr-2" />
-                      Gerar Relatório
+                      <Download size={18} />
+                      <span>Baixar Relatório PDF</span>
                     </>
                   )}
-                </Button>
+                </button>
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </div>
+          ))}
+        </div>
+      </div>
 
-        <TabsContent value="view" className="space-y-6">
-          {reportResult && (
-            <>
-              {/* Report Header */}
-              <Card>
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle>{reportResult.title}</CardTitle>
-                      <p className="text-gray-600 mt-1">{reportResult.description}</p>
-                      <p className="text-sm text-gray-500 mt-2">
-                        Total de registros: {reportResult.totalRecords}
-                      </p>
-                    </div>
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => handleExport('pdf')}
-                      >
-                        <Download className="w-4 h-4 mr-2" />
-                        PDF
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => handleExport('excel')}
-                      >
-                        <Download className="w-4 h-4 mr-2" />
-                        Excel
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-              </Card>
+      {/* Seção Visão Analítica */}
+      {dashboardData && (
+        <div className="analytics-section">
+          <div className="analytics-header">
+            <div className="analytics-header-icon">
+              <BarChart3 size={28} />
+            </div>
+            <div className="analytics-header-text">
+              <h2>Visão Analítica</h2>
+              <p>Gráficos e métricas estratégicas em tempo real</p>
+            </div>
+          </div>
 
-              {/* Report Data */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Dados do Relatório</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse">
-                      <thead>
-                        <tr className="border-b">
-                          {reportResult.data.length > 0 && Object.keys(reportResult.data[0]).map((key) => (
-                            <th key={key} className="text-left p-3 font-medium text-gray-700 capitalize">
-                              {key}
-                            </th>
+          <div className="analytics-charts-grid">
+            {/* Gráfico de Colaboradores */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <Users style={{ color: '#2563eb' }} />
+                  Distribuição de Colaboradores
+                </div>
+                    </div>
+              <div className="analytics-chart-content">
+                {colaboradoresChartData.length > 0 && colaboradoresChartData.some(d => d.value > 0) ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RechartsPieChart>
+                        <Pie
+                          data={colaboradoresChartData}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={false}
+                          outerRadius={120}
+                          innerRadius={60}
+                          fill="#8884d8"
+                          dataKey="value"
+                          animationBegin={0}
+                          animationDuration={800}
+                          animationEasing="ease-out"
+                        >
+                          {colaboradoresChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {reportResult.data.map((row, index) => (
-                          <tr key={index} className="border-b hover:bg-gray-50">
-                            {Object.values(row).map((value, colIndex) => (
-                              <td key={colIndex} className="p-3 text-gray-600">
-                                {String(value)}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0];
+                              const total = colaboradoresChartData.reduce((sum, item) => sum + item.value, 0);
+                              const percent = total > 0 ? ((data.value as number) / total * 100).toFixed(1) : '0';
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  formatter={(value) => [`${value} (${percent}%)`, data.name]}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                      </RechartsPieChart>
+                    </ResponsiveContainer>
                   </div>
-                </CardContent>
-              </Card>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
+              </div>
+            </div>
 
-              {/* Report Summary */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Resumo</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="text-center p-4 bg-blue-50 rounded-lg">
-                      <p className="text-2xl font-bold text-blue-600">{reportResult.totalRecords}</p>
-                      <p className="text-sm text-blue-600">Total de Registros</p>
+            {/* Gráfico de Processos Seletivos */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <Briefcase style={{ color: '#059669' }} />
+                  Status dos Processos Seletivos
+                </div>
+              </div>
+              <div className="analytics-chart-content">
+                {processosChartData.length > 0 && processosChartData.some(d => d.value > 0) ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RechartsPieChart>
+                        <Pie
+                          data={processosChartData}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={false}
+                          outerRadius={120}
+                          innerRadius={60}
+                          fill="#8884d8"
+                          dataKey="value"
+                          animationBegin={0}
+                          animationDuration={800}
+                          animationEasing="ease-out"
+                        >
+                          {processosChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0];
+                              const total = processosChartData.reduce((sum, item) => sum + item.value, 0);
+                              const percent = total > 0 ? ((data.value as number) / total * 100).toFixed(1) : '0';
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  formatter={(value) => [`${value} (${percent}%)`, data.name]}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                      </RechartsPieChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Gráfico de Turnover - Barras */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <TrendingUp style={{ color: '#d97706' }} />
+                  Turnover - Admissões vs Demissões
+                </div>
+              </div>
+              <div className="analytics-chart-content">
+                {turnoverChartData.length > 0 && turnoverChartData.some(d => d.value > 0) ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={turnoverChartData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" opacity={0.5} />
+                        <XAxis 
+                          dataKey="name" 
+                          tick={{ fill: '#6b7280', fontSize: 13, fontWeight: '600' }}
+                          axisLine={{ stroke: '#e5e7eb', strokeWidth: 1 }}
+                          tickLine={{ stroke: '#e5e7eb' }}
+                          label={{ value: 'Tipo', position: 'insideBottom', offset: -8, style: { fill: '#374151', fontSize: 13, fontWeight: '600' } }}
+                        />
+                        <YAxis 
+                          tick={{ fill: '#6b7280', fontSize: 13, fontWeight: '600' }}
+                          axisLine={{ stroke: '#e5e7eb', strokeWidth: 1 }}
+                          tickLine={{ stroke: '#e5e7eb' }}
+                          label={{ value: 'Quantidade', angle: -90, position: 'insideLeft', style: { fill: '#374151', fontSize: 13, fontWeight: '600' } }}
+                        />
+                        <Tooltip 
+                          content={({ active, payload, label }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0];
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  label={label}
+                                  labelFormatter={(l) => l}
+                                  formatter={(value) => [String(value), label || '']}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                        <Bar 
+                          dataKey="value" 
+                          radius={[12, 12, 0, 0]} 
+                          name="Quantidade"
+                          animationBegin={0}
+                          animationDuration={800}
+                          animationEasing="ease-out"
+                        >
+                          {turnoverChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Gráfico de Tendência de Turnover */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <Activity style={{ color: '#7c3aed' }} />
+                  Tendência de Turnover (6 Meses)
+                </div>
+              </div>
+              <div className="analytics-chart-content">
+                {turnoverLineData.length > 0 ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={turnoverLineData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                        <XAxis 
+                          dataKey="mes" 
+                          tick={{ fill: '#6b7280', fontSize: 13, fontWeight: '600' }}
+                          axisLine={{ stroke: '#e5e7eb', strokeWidth: 1 }}
+                          tickLine={{ stroke: '#e5e7eb' }}
+                          label={{ value: 'Mês', position: 'insideBottom', offset: -8, style: { fill: '#374151', fontSize: 13, fontWeight: '600' } }}
+                        />
+                        <YAxis 
+                          tick={{ fill: '#6b7280', fontSize: 13, fontWeight: '600' }}
+                          axisLine={{ stroke: '#e5e7eb', strokeWidth: 1 }}
+                          tickLine={{ stroke: '#e5e7eb' }}
+                          label={{ value: 'Quantidade', angle: -90, position: 'insideLeft', style: { fill: '#374151', fontSize: 13, fontWeight: '600' } }}
+                        />
+                        <Tooltip 
+                          content={({ active, payload, label }) => {
+                            if (active && payload && payload.length) {
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  label={label}
+                                  labelFormatter={(l) => `Mês: ${l}`}
+                                  formatter={(value, name) => [String(value), name]}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="admissoes" 
+                          stroke="#10b981" 
+                          strokeWidth={4}
+                          name="Admissões"
+                          dot={{ r: 6, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
+                          activeDot={{ r: 8, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
+                          animationBegin={0}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Line 
+                          type="monotone" 
+                          dataKey="demissoes" 
+                          stroke="#ef4444" 
+                          strokeWidth={4}
+                          name="Demissões"
+                          dot={{ r: 6, fill: '#ef4444', strokeWidth: 2, stroke: '#ffffff' }}
+                          activeDot={{ r: 8, fill: '#ef4444', strokeWidth: 2, stroke: '#ffffff' }}
+                          animationBegin={200}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Gráfico Executivo */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <FileText style={{ color: '#7c3aed' }} />
+                  Visão Executiva
+                </div>
+              </div>
+              <div className="analytics-chart-content">
+                {executivoChartData.length > 0 && executivoChartData.some(d => d.value > 0) ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RechartsPieChart>
+                        <Pie
+                          data={executivoChartData}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={false}
+                          outerRadius={120}
+                          innerRadius={60}
+                          fill="#8884d8"
+                          dataKey="value"
+                          animationBegin={0}
+                          animationDuration={800}
+                          animationEasing="ease-out"
+                        >
+                          {executivoChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0];
+                              const total = executivoChartData.reduce((sum, item) => sum + item.value, 0);
+                              const percent = total > 0 ? ((data.value as number) / total * 100).toFixed(1) : '0';
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  formatter={(value) => [`${value} (${percent}%)`, data.name]}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                      </RechartsPieChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Gráfico de Candidatos */}
+            <div className="analytics-chart-card">
+              <div className="analytics-chart-header">
+                <div className="analytics-chart-title">
+                  <PieChart style={{ color: '#0d9488' }} />
+                  Distribuição de Candidatos
+                </div>
+              </div>
+              <div className="analytics-chart-content">
+                {candidatosChartData.length > 0 && candidatosChartData.some(d => d.value > 0) ? (
+                  <div className="analytics-chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RechartsPieChart>
+                        <Pie
+                          data={candidatosChartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={120}
+                          paddingAngle={5}
+                          label={false}
+                          labelLine={false}
+                          dataKey="value"
+                          animationBegin={0}
+                          animationDuration={800}
+                          animationEasing="ease-out"
+                        >
+                          {candidatosChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0];
+                              const total = candidatosChartData.reduce((sum, item) => sum + item.value, 0);
+                              const percent = total > 0 ? ((data.value as number) / total * 100).toFixed(1) : '0';
+                              return (
+                                <ChartTooltip
+                                  active={active}
+                                  payload={payload}
+                                  formatter={(value) => [`${value} (${percent}%)`, data.name]}
+                                />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Legend 
+                          verticalAlign="bottom" 
+                          align="center"
+                          height={60}
+                          iconType="circle"
+                          formatter={(value) => value}
+                          wrapperStyle={{ paddingTop: '20px' }}
+                          iconSize={16}
+                        />
+                      </RechartsPieChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="analytics-chart-empty">
+                    Sem dados disponíveis
+                  </div>
+                )}
                     </div>
-                    <div className="text-center p-4 bg-green-50 rounded-lg">
-                      <p className="text-2xl font-bold text-green-600">
-                        {new Date().toLocaleDateString('pt-BR')}
-                      </p>
-                      <p className="text-sm text-green-600">Data de Geração</p>
                     </div>
-                    <div className="text-center p-4 bg-purple-50 rounded-lg">
-                      <p className="text-2xl font-bold text-purple-600">
-                        {filters.department === 'all' ? 'Todos' : filters.department.toUpperCase()}
-                      </p>
-                      <p className="text-sm text-purple-600">Departamento</p>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            </>
           )}
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Badge } from './ui/badge';
-import { Alert, AlertDescription } from './ui/alert';
-import { Progress } from './ui/progress';
-import { Upload, FileText, CheckCircle, XCircle, Download, AlertTriangle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { ModernTable, TableColumn } from './ui/ModernTable';
+import { Upload, FileText, CheckCircle, XCircle, Download, AlertTriangle, FileUp, FileCheck, FileX } from 'lucide-react';
 import { importApi } from '../services/api';
 import { processosSeletivosApi } from '../services/api';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Label } from './ui/label';
+import { useToast } from '../hooks/useToast';
+import './DataImportPage.css';
 
 interface ImportRecord {
   id: number;
@@ -85,22 +81,11 @@ const fileTemplates = [
     ],
     requiredColumns: ['Nome', 'Email', 'Telefone'],
     optionalColumns: ['CPF', 'Data Nascimento', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'CEP', 'Observações']
-  },
-  {
-    name: 'Template Avaliações',
-    description: 'Modelo para importação de avaliações de desempenho',
-    fileName: 'template_avaliacoes.xlsx',
-    type: 'avaliacoes',
-    columns: [
-      'Colaborador ID', 'Avaliador ID', 'Período',
-      'Data Início', 'Data Fim', 'Objetivos', 'Competências', 'Resultados', 'Observações'
-    ],
-    requiredColumns: ['Colaborador ID', 'Avaliador ID', 'Período', 'Data Início', 'Data Fim'],
-    optionalColumns: ['Objetivos', 'Competências', 'Resultados', 'Observações']
   }
 ];
 
 export function DataImportPage() {
+  const { showToast } = useToast();
   const [importHistory, setImportHistory] = useState<ImportRecord[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -473,10 +458,10 @@ export function DataImportPage() {
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/json')) {
           const errorData = await response.json();
-          alert('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
+          showToast.error('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
         } else {
           const errorText = await response.text();
-          alert('Erro ao baixar template: ' + errorText);
+          showToast.error('Erro ao baixar template: ' + errorText);
         }
         return;
       }
@@ -498,7 +483,7 @@ export function DataImportPage() {
         const text = await blob.text();
         try {
           const errorData = JSON.parse(text);
-          alert('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
+          showToast.error('Erro ao baixar template: ' + (errorData.error || errorData.message || 'Erro desconhecido'));
           return;
         } catch {
           // Não é JSON, continuar com download
@@ -521,179 +506,199 @@ export function DataImportPage() {
       }, 100);
     } catch (error) {
       console.error('Erro ao baixar template:', error);
-      alert('Erro ao baixar template. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao baixar template. Tente novamente.');
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadgeClass = (status: string) => {
     switch (status) {
-      case 'Sucesso': return 'bg-green-100 text-green-800';
-      case 'Processando': return 'bg-blue-100 text-blue-800';
-      case 'Erro': return 'bg-red-100 text-red-800';
-      case 'Validação': return 'bg-yellow-100 text-yellow-800';
+      case 'Sucesso': return 'import-status-badge-sucesso';
+      case 'Processando': return 'import-status-badge-processando';
+      case 'Erro': return 'import-status-badge-erro';
+      case 'Validação': return 'import-status-badge-validacao';
       default: return '';
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'Sucesso': return <CheckCircle className="w-4 h-4 text-green-600" />;
-      case 'Processando': return <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />;
-      case 'Erro': return <XCircle className="w-4 h-4 text-red-600" />;
-      case 'Validação': return <AlertTriangle className="w-4 h-4 text-yellow-600" />;
+      case 'Sucesso': return <CheckCircle size={16} className="import-status-icon" />;
+      case 'Processando': return <div className="import-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px' }} />;
+      case 'Erro': return <XCircle size={16} className="import-status-icon" />;
+      case 'Validação': return <AlertTriangle size={16} className="import-status-icon" />;
       default: return null;
     }
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="import-wrapper">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Importação de Dados</h1>
-          <p className="text-gray-600">Importe dados em lote através de planilhas</p>
-        </div>
+      <div className="import-header">
+        <h1 className="import-title">Importação de Dados</h1>
+        <p className="import-subtitle">Importe dados em lote através de planilhas</p>
       </div>
 
       {/* Upload Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Upload className="w-5 h-5" />
-              <span>Upload de Arquivo</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="importType">Tipo de Importação</Label>
-              <Select value={importType} onValueChange={(value) => {
-                setImportType(value);
-                setProcessoSeletivoId('');
-                setSelectedFile(null);
-                setUploadResult(null);
-              }}>
-                <SelectTrigger id="importType">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="colaboradores">Colaboradores</SelectItem>
-                  <SelectItem value="candidatos">Candidatos</SelectItem>
-                  <SelectItem value="avaliacoes">Avaliações</SelectItem>
-                </SelectContent>
-              </Select>
+      <div className="import-upload-section">
+        <div className="import-upload-card modern-card">
+          <div className="import-upload-header">
+            <div className="import-upload-header-icon">
+              <Upload size={24} />
+            </div>
+            <h2 className="import-upload-header-title">Upload de Arquivo</h2>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div className="modern-form-field">
+              <label htmlFor="importType" className="modern-form-label">
+                Tipo de Importação
+              </label>
+              <div style={{ position: 'relative' }}>
+                <FileText size={20} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', pointerEvents: 'none', zIndex: 1 }} />
+                <Select value={importType} onValueChange={(value) => {
+                  setImportType(value);
+                  setProcessoSeletivoId('');
+                  setSelectedFile(null);
+                  setUploadResult(null);
+                }}>
+                  <SelectTrigger id="importType" style={{ paddingLeft: '48px' }}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="colaboradores">Colaboradores</SelectItem>
+                    <SelectItem value="candidatos">Candidatos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {importType === 'candidatos' && (
-              <div className="space-y-2">
-                <Label htmlFor="processoSeletivo">Processo Seletivo *</Label>
-                <Select 
-                  value={processoSeletivoId} 
-                  onValueChange={setProcessoSeletivoId}
-                  disabled={isLoadingProcessos}
-                >
-                  <SelectTrigger id="processoSeletivo">
-                    <SelectValue placeholder={isLoadingProcessos ? "Carregando..." : "Selecione um processo seletivo"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {processosSeletivos.map((processo) => (
-                      <SelectItem key={processo.id} value={processo.id}>
-                        {processo.tituloVaga}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="modern-form-field">
+                <label htmlFor="processoSeletivo" className="modern-form-label">
+                  Processo Seletivo <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <FileText size={20} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af', pointerEvents: 'none', zIndex: 1 }} />
+                  <Select 
+                    value={processoSeletivoId} 
+                    onValueChange={setProcessoSeletivoId}
+                    disabled={isLoadingProcessos}
+                  >
+                    <SelectTrigger id="processoSeletivo" style={{ paddingLeft: '48px' }}>
+                      <SelectValue placeholder={isLoadingProcessos ? "Carregando..." : "Selecione um processo seletivo"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {processosSeletivos.map((processo) => (
+                        <SelectItem key={processo.id} value={processo.id}>
+                          {processo.tituloVaga}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 {processosSeletivos.length === 0 && !isLoadingProcessos && (
-                  <p className="text-sm text-gray-500">Nenhum processo seletivo disponível</p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: '4px 0 0 0' }}>Nenhum processo seletivo disponível</p>
                 )}
               </div>
             )}
 
             <div 
-              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-                isDragging 
-                  ? 'border-[#0D1B2A] bg-[#0D1B2A]/5' 
-                  : 'border-gray-300 hover:border-gray-400'
-              }`}
+              className={`import-upload-area ${isDragging ? 'import-upload-area-dragging' : ''}`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
+              onClick={() => document.getElementById('file-upload')?.click()}
             >
-              <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <div className="space-y-2">
-                <p className="text-sm text-gray-600">
-                  Arraste e solte seu arquivo aqui ou clique para selecionar
-                </p>
-                <p className="text-xs text-gray-500">
-                  Formatos suportados: .xlsx, .csv (máx. 10MB)
-                </p>
-                <input
-                  type="file"
-                  accept=".xlsx,.csv"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  id="file-upload"
-                />
-                <label htmlFor="file-upload">
-                  <Button variant="outline" className="cursor-pointer" asChild>
-                    <span>Selecionar Arquivo</span>
-                  </Button>
-                </label>
-              </div>
+              <Upload className="import-upload-area-icon" />
+              <p className="import-upload-area-text">
+                Arraste e solte seu arquivo aqui ou clique para selecionar
+              </p>
+              <p className="import-upload-area-hint">
+                Formatos suportados: .xlsx, .csv (máx. 10MB)
+              </p>
+              <input
+                type="file"
+                accept=".xlsx,.csv"
+                onChange={handleFileSelect}
+                className="import-file-input"
+                id="file-upload"
+              />
+              <button
+                type="button"
+                className="import-upload-button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  document.getElementById('file-upload')?.click();
+                }}
+              >
+                <FileUp size={18} />
+                <span>Selecionar Arquivo</span>
+              </button>
             </div>
 
             {selectedFile && (
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2 text-sm">
-                  <FileText className="w-4 h-4" />
-                  <span>{selectedFile.name}</span>
-                  <span className="text-gray-500">
-                    ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                  </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="import-file-info">
+                  <div className="import-file-info-icon">
+                    <FileText size={20} />
+                  </div>
+                  <div className="import-file-info-content">
+                    <p className="import-file-info-name">{selectedFile.name}</p>
+                    <p className="import-file-info-size">
+                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                    </p>
+                  </div>
                 </div>
 
                 {isUploading && (
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Processando...</span>
-                      <span>{uploadProgress}%</span>
+                  <div className="import-progress">
+                    <div className="import-progress-header">
+                      <span className="import-progress-label">Processando...</span>
+                      <span className="import-progress-value">{uploadProgress}%</span>
                     </div>
-                    <Progress value={uploadProgress} />
+                    <div className="import-progress-bar">
+                      <div 
+                        className="import-progress-fill"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
                   </div>
                 )}
 
                 {!isUploading && (
-                  <Button
+                  <button
                     onClick={handleUpload}
-                    className="w-full bg-[#0D1B2A] hover:bg-[#1a2837] text-white"
+                    className="modern-button"
+                    style={{ width: '100%' }}
                   >
-                    Importar Arquivo
-                  </Button>
+                    <FileUp size={20} />
+                    <span>Importar Arquivo</span>
+                  </button>
                 )}
               </div>
             )}
 
             {uploadResult && (
-              <Alert className={uploadResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}>
-                <div className="flex items-center space-x-2">
+              <div className={`import-upload-result ${uploadResult.success ? 'import-upload-result-success' : 'import-upload-result-error'}`}>
+                <div className="import-upload-result-header">
                   {uploadResult.success ? (
-                    <CheckCircle className="w-4 h-4 text-green-600" />
+                    <CheckCircle size={20} className="import-upload-result-icon" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-red-600" />
+                    <XCircle size={20} className="import-upload-result-icon" />
                   )}
-                  <AlertDescription className="font-medium">
+                  <p className="import-upload-result-message">
                     {uploadResult.message}
-                  </AlertDescription>
+                  </p>
                 </div>
                 {uploadResult.details && (
-                  <div className="mt-2 text-sm space-y-1">
+                  <div className="import-upload-result-details">
                     {uploadResult.details.map((detail, index) => {
-                      // Se a linha começa com "└─", é um sub-erro
                       const isSubError = detail.trim().startsWith('└─');
                       return (
                         <div 
                           key={index} 
-                          className={isSubError ? "text-gray-500 ml-4" : "text-gray-600"}
+                          className="import-upload-result-detail-item"
+                          style={{ marginLeft: isSubError ? '16px' : '0' }}
                         >
                           {isSubError ? detail : `• ${detail}`}
                         </div>
@@ -701,156 +706,173 @@ export function DataImportPage() {
                     })}
                   </div>
                 )}
-              </Alert>
+              </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Templates Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Download className="w-5 h-5" />
-              <span>Templates de Importação</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <div className="import-templates-card modern-card">
+          <div className="import-upload-header">
+            <div className="import-upload-header-icon">
+              <Download size={24} />
+            </div>
+            <h2 className="import-upload-header-title">Templates de Importação</h2>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {fileTemplates.map((template, index) => (
-              <div key={index} className="border rounded-lg p-4 space-y-3">
-                <div>
-                  <h4 className="font-medium text-slate-800">{template.name}</h4>
-                  <p className="text-sm text-gray-600">{template.description}</p>
-                </div>
-                <div className="space-y-2">
-                  <div className="text-xs">
-                    <strong className="text-gray-700">Colunas obrigatórias:</strong>
-                    <div className="mt-1 text-gray-600">
+              <div key={index} className="import-template-item">
+                <h4 className="import-template-name">{template.name}</h4>
+                <p className="import-template-description">{template.description}</p>
+                <div className="import-template-columns">
+                  <div>
+                    <p className="import-template-columns-label">Colunas obrigatórias:</p>
+                    <div className="import-template-columns-list">
                       {template.requiredColumns.map((col, idx) => (
-                        <span key={idx} className="inline-block mr-2 mb-1 px-2 py-0.5 bg-red-50 text-red-700 rounded">
+                        <span key={idx} className="import-template-column-badge import-template-column-badge-required">
                           {col}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div className="text-xs">
-                    <strong className="text-gray-700">Colunas opcionais:</strong>
-                    <div className="mt-1 text-gray-600">
+                  <div>
+                    <p className="import-template-columns-label">Colunas opcionais:</p>
+                    <div className="import-template-columns-list">
                       {template.optionalColumns.map((col, idx) => (
-                        <span key={idx} className="inline-block mr-2 mb-1 px-2 py-0.5 bg-gray-50 text-gray-600 rounded">
+                        <span key={idx} className="import-template-column-badge import-template-column-badge-optional">
                           {col}
                         </span>
                       ))}
                     </div>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
                   onClick={() => handleDownloadTemplate(template.type)}
-                  className="w-full"
+                  className="import-template-download-button"
                 >
-                  <Download className="w-4 h-4 mr-2" />
-                  Baixar Template
-                </Button>
+                  <Download size={18} />
+                  <span>Baixar Template</span>
+                </button>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Import History */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Histórico de Importações</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoadingHistory ? (
-            <div className="flex justify-center items-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0D1B2A]"></div>
-            </div>
-          ) : importHistory.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">Nenhum histórico de importação disponível</p>
-          ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Arquivo</TableHead>
-                <TableHead>Tamanho</TableHead>
-                <TableHead>Data/Hora</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Registros</TableHead>
-                <TableHead>Válidos</TableHead>
-                <TableHead>Erros</TableHead>
-                <TableHead>Detalhes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {importHistory.map((record) => (
-                <TableRow key={record.id}>
-                  <TableCell className="font-medium">{record.fileName}</TableCell>
-                  <TableCell>{record.fileSize}</TableCell>
-                  <TableCell>{new Date(record.uploadDate).toLocaleString('pt-BR')}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-2">
-                      {getStatusIcon(record.status)}
-                      <Badge className={getStatusColor(record.status)}>
-                        {record.status}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell>{record.recordsTotal}</TableCell>
-                  <TableCell className="text-green-600 font-medium">
+      <div className="import-history-card modern-card">
+        <div className="import-history-header">
+          <h2 className="import-history-title">Histórico de Importações</h2>
+        </div>
+        {isLoadingHistory ? (
+          <div className="import-loading">
+            <div className="import-spinner"></div>
+            <p className="import-loading-text">Carregando histórico...</p>
+          </div>
+        ) : importHistory.length === 0 ? (
+          <div className="import-empty">
+            Nenhum histórico de importação disponível
+          </div>
+        ) : (
+          <ModernTable<ImportRecord>
+            columns={[
+              {
+                key: 'fileName',
+                label: 'Arquivo',
+                className: 'import-history-table-cell-name',
+              },
+              {
+                key: 'fileSize',
+                label: 'Tamanho',
+              },
+              {
+                key: 'uploadDate',
+                label: 'Data/Hora',
+                render: (record) => new Date(record.uploadDate).toLocaleString('pt-BR'),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (record) => (
+                  <span className={`import-status-badge ${getStatusBadgeClass(record.status)}`}>
+                    {getStatusIcon(record.status)}
+                    <span>{record.status}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'recordsTotal',
+                label: 'Registros',
+              },
+              {
+                key: 'recordsValid',
+                label: 'Válidos',
+                render: (record) => (
+                  <span style={{ color: '#10b981', fontWeight: 600 }}>
                     {record.recordsValid}
-                  </TableCell>
-                  <TableCell className="text-red-600 font-medium">
+                  </span>
+                ),
+              },
+              {
+                key: 'recordsInvalid',
+                label: 'Erros',
+                render: (record) => (
+                  <span style={{ color: '#ef4444', fontWeight: 600 }}>
                     {record.recordsInvalid}
-                  </TableCell>
-                  <TableCell>
-                    {record.errors.length > 0 && (
-                      <Button variant="outline" size="sm">
-                        Ver Erros ({record.errors.length})
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          )}
-        </CardContent>
-      </Card>
+                  </span>
+                ),
+              },
+            ]}
+            data={importHistory}
+            title="Histórico de Importações"
+            isLoading={isLoadingHistory}
+            emptyMessage="Nenhum histórico de importação disponível"
+            renderActions={(record) => (
+              record.errors.length > 0 ? (
+                <button 
+                  className="modern-button"
+                  style={{ padding: '8px 16px', fontSize: '13px' }}
+                  onClick={() => {
+                    alert(`Erros encontrados:\n\n${record.errors.slice(0, 10).join('\n')}${record.errors.length > 10 ? `\n\n... e mais ${record.errors.length - 10} erros` : ''}`);
+                  }}
+                >
+                  Ver Erros ({record.errors.length})
+                </button>
+              ) : null
+            )}
+          />
+        )}
+      </div>
 
       {/* Import Guidelines */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Diretrizes de Importação</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h4 className="font-medium text-slate-800 mb-2">Formatos Aceitos</h4>
-              <ul className="text-sm text-gray-600 space-y-1">
-                <li>• Arquivos Excel (.xlsx)</li>
-                <li>• Arquivos CSV (.csv)</li>
-                <li>• Tamanho máximo: 10MB</li>
-                <li>• Codificação UTF-8 recomendada</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-medium text-slate-800 mb-2">Validações</h4>
-              <ul className="text-sm text-gray-600 space-y-1">
-                <li>• CPF deve ter formato válido (11 dígitos, apenas números)</li>
-                <li>• Email deve ser único no sistema e ter formato válido</li>
-                <li>• Campos obrigatórios não podem estar vazios</li>
-                <li>• Datas no formato DD/MM/AAAA (ex: 15/03/1990)</li>
-                <li>• Telefone no formato (00) 00000-0000 ou (00) 0000-0000</li>
-                <li>• Salário pode ser número com ou sem decimais (ex: 5000 ou 5000.00)</li>
-                <li>• CEP no formato 00000-000 ou apenas números</li>
-              </ul>
-            </div>
+      <div className="import-guidelines-card modern-card">
+        <div className="import-guidelines-header">
+          <h2 className="import-guidelines-title">Diretrizes de Importação</h2>
+        </div>
+        <div className="import-guidelines-grid">
+          <div className="import-guidelines-section">
+            <h4>Formatos Aceitos</h4>
+            <ul className="import-guidelines-list">
+              <li>Arquivos Excel (.xlsx)</li>
+              <li>Arquivos CSV (.csv)</li>
+              <li>Tamanho máximo: 10MB</li>
+              <li>Codificação UTF-8 recomendada</li>
+            </ul>
           </div>
-        </CardContent>
-      </Card>
+          <div className="import-guidelines-section">
+            <h4>Validações</h4>
+            <ul className="import-guidelines-list">
+              <li>CPF deve ter formato válido (11 dígitos, apenas números)</li>
+              <li>Email deve ser único no sistema e ter formato válido</li>
+              <li>Campos obrigatórios não podem estar vazios</li>
+              <li>Datas no formato DD/MM/AAAA (ex: 15/03/1990)</li>
+              <li>Telefone no formato (00) 00000-0000 ou (00) 0000-0000</li>
+              <li>Salário pode ser número com ou sem decimais (ex: 5000 ou 5000.00)</li>
+              <li>CEP no formato 00000-000 ou apenas números</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -111,6 +111,19 @@ export class ColaboradoresApi extends BaseApi {
   }
 
   /**
+   * Demite um colaborador (marca como inativo e registra data de demissão)
+   * @param id - ID do colaborador
+   * @param dataDemissao - Data da demissão (opcional)
+   * @returns Promise com colaborador atualizado
+   */
+  async demitirColaborador(id: string, dataDemissao?: string): Promise<ApiResponse<Colaborador>> {
+    return this.request<Colaborador>(`/colaboradores/${id}/demitir`, {
+      method: 'PUT',
+      body: JSON.stringify({ dataDemissao }),
+    });
+  }
+
+  /**
    * Remove um colaborador
    * @param id - ID do colaborador
    * @returns Promise com resposta da API (message vem no nível raiz)

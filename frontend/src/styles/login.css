@@ -1,5 +1,54 @@
-/* Login Page Specific Styles */
+/* Login Page Specific Styles - Modern Design */
 
+/* Animations */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-from-bottom {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-from-bottom-4 {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-in {
+  animation: fade-in 0.7s ease-out;
+}
+
+.fade-in {
+  animation: fade-in 0.7s ease-out;
+}
+
+.slide-in-from-bottom-4 {
+  animation: slide-in-from-bottom 0.7s ease-out;
+}
+
+.login-animated {
+  animation: fade-in 0.7s ease-out, slide-in-from-bottom-4 0.7s ease-out;
+}
+
+/* Login Container */
 .login-container {
   min-height: 100vh;
   background-color: var(--background);

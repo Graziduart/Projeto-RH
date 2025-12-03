@@ -41,7 +41,7 @@ export function SystemArchitecture() {
       name: 'Dashboard',
       icon: <LayoutDashboard className="w-6 h-6" />,
       description: 'People Analytics, KPIs, turnover, tempo de contratação',
-      connections: ['users', 'employees', 'recruitment', 'performance', 'reports', 'import'],
+      connections: ['users', 'employees', 'recruitment', 'reports', 'import'],
       position: { x: 50, y: 200 }
     },
     {
@@ -64,13 +64,6 @@ export function SystemArchitecture() {
       icon: <Briefcase className="w-6 h-6" />,
       description: 'Gestão de vagas, funil de candidatos',
       position: { x: 300, y: 300 }
-    },
-    {
-      id: 'performance',
-      name: 'Avaliação de Desempenho',
-      icon: <Target className="w-6 h-6" />,
-      description: 'Ciclos de avaliação, resultados, feedback',
-      position: { x: 300, y: 400 }
     },
     {
       id: 'reports',

@@ -1,0 +1,262 @@
+/* RegisterUserPage - Design Moderno */
+
+.register-page-wrapper {
+  width: 100%;
+  min-height: calc(100vh - 200px);
+  animation: modern-fade-in 0.6s ease-out;
+}
+
+.register-page-container {
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Header */
+.register-page-header {
+  margin-bottom: 32px;
+}
+
+.register-page-back-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  color: #0D1B2A;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 24px;
+}
+
+.register-page-back-button:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateX(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.register-page-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #0D1B2A;
+  margin: 0 0 12px 0;
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+.register-page-subtitle {
+  font-size: 15px;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Card */
+.register-page-card {
+  padding: 40px;
+}
+
+/* Form */
+.register-page-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.register-page-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.register-page-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+}
+
+.register-page-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.register-page-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.register-page-input-wrapper:focus-within .register-page-input-icon {
+  color: #0D1B2A;
+}
+
+.register-page-hint {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+/* Select */
+.register-page-select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.register-page-select-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.register-page-select {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  font-weight: 400;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239ca3af' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 12px;
+  cursor: pointer;
+}
+
+.register-page-select:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.register-page-select:focus + .register-page-select-icon,
+.register-page-select-wrapper:has(.register-page-select:focus) .register-page-select-icon {
+  color: #0D1B2A;
+}
+
+.register-page-select:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Actions */
+.register-page-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.register-page-button-cancel {
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.register-page-button-cancel:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #d1d5db;
+  color: #0D1B2A;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.register-page-button-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.register-page-button-submit {
+  padding: 14px 32px;
+  min-width: 140px;
+}
+
+.register-page-button-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.register-page-spinner {
+  width: 20px;
+  height: 20px;
+  animation: register-page-spin 1s linear infinite;
+}
+
+.register-page-spinner-circle {
+  opacity: 0.25;
+}
+
+.register-page-spinner-path {
+  opacity: 0.75;
+}
+
+@keyframes register-page-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .register-page-card {
+    padding: 32px 24px;
+  }
+
+  .register-page-actions {
+    flex-direction: column-reverse;
+  }
+
+  .register-page-button-cancel,
+  .register-page-button-submit {
+    width: 100%;
+  }
+}
+
+
+

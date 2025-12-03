@@ -6,17 +6,11 @@ export interface ProcessoSeletivo {
   descricao: string;
   requisitos?: string;
   departamento?: string;
-  salarioMin?: number;
-  salarioMax?: number;
+  salario?: number;
   status: 'ABERTO' | 'FECHADO' | 'CANCELADO';
   dataAbertura: string;
   dataFechamento?: string;
   ativo: boolean;
-  empresaId: string;
-  empresa?: {
-    id: string;
-    nomeFantasia: string;
-  };
   candidatos?: any[];
   createdAt?: string;
   updatedAt?: string;
@@ -27,9 +21,7 @@ export interface CreateProcessoSeletivoData {
   descricao: string;
   requisitos?: string;
   departamento?: string;
-  salarioMin?: number;
-  salarioMax?: number;
-  empresaId?: string; // Opcional - backend obtém do usuário autenticado
+  salario?: number;
 }
 
 export interface UpdateProcessoSeletivoData {
@@ -37,8 +29,7 @@ export interface UpdateProcessoSeletivoData {
   descricao?: string;
   requisitos?: string;
   departamento?: string;
-  salarioMin?: number;
-  salarioMax?: number;
+  salario?: number;
   status?: 'ABERTO' | 'FECHADO' | 'CANCELADO';
   dataFechamento?: string;
   ativo?: boolean;

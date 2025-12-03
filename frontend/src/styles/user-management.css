@@ -289,26 +289,6 @@
   color: #d97706;
 }
 
-.dark .user-status.active {
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
-  color: #86efac;
-}
-
-.dark .user-status.inactive {
-  background-color: color-mix(in oklab, #6b7280 20%, transparent);
-  color: #d1d5db;
-}
-
-.dark .user-status.suspended {
-  background-color: color-mix(in oklab, #dc2626 20%, transparent);
-  color: #fca5a5;
-}
-
-.dark .user-status.pending {
-  background-color: color-mix(in oklab, #d97706 20%, transparent);
-  color: #fbbf24;
-}
-
 /* User Role */
 .user-role-badge {
   display: inline-flex;
@@ -337,26 +317,6 @@
 .user-role-badge.guest {
   background-color: #f3f4f6;
   color: #6b7280;
-}
-
-.dark .user-role-badge.admin {
-  background-color: color-mix(in oklab, #7c3aed 20%, transparent);
-  color: #c4b5fd;
-}
-
-.dark .user-role-badge.manager {
-  background-color: color-mix(in oklab, #2563eb 20%, transparent);
-  color: #93c5fd;
-}
-
-.dark .user-role-badge.employee {
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
-  color: #86efac;
-}
-
-.dark .user-role-badge.guest {
-  background-color: color-mix(in oklab, #6b7280 20%, transparent);
-  color: #d1d5db;
 }
 
 /* User Actions */
@@ -860,14 +820,4 @@
     flex-direction: column;
     gap: 0.5rem;
   }
-}
-
-/* User Dark Mode */
-.dark .user-management-filters {
-  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
-}
-
-.dark .user-bulk-actions {
-  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
-  border-color: var(--border);
 }

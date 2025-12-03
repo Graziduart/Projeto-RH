@@ -1,0 +1,233 @@
+/* Navbar - Design Moderno */
+
+.modern-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+.modern-navbar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #0D1B2A 100%);
+  background-size: 200% 100%;
+  animation: modern-shimmer 3s linear infinite;
+}
+
+.modern-navbar-container {
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  position: relative;
+  z-index: 1;
+}
+
+.modern-navbar-left {
+  display: flex;
+  align-items: center;
+}
+
+.modern-navbar-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modern-navbar-title-accent {
+  width: 4px;
+  height: 32px;
+  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+  border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.modern-navbar-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin: 0;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.modern-navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.modern-navbar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(13, 27, 42, 0.05);
+  border: 1px solid rgba(13, 27, 42, 0.1);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+}
+
+.modern-navbar-user:hover {
+  background: rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(13, 27, 42, 0.1);
+}
+
+.modern-navbar-user.active {
+  background: rgba(13, 27, 42, 0.12);
+  box-shadow: 0 4px 16px rgba(13, 27, 42, 0.15);
+}
+
+.modern-navbar-user-avatar {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  flex-shrink: 0;
+}
+
+.modern-navbar-user-avatar-text {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.modern-navbar-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.modern-navbar-user-chevron {
+  color: #6b7280;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+.modern-navbar-user-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* Submenu */
+.modern-navbar-user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  min-width: 180px;
+  padding: 8px;
+  z-index: 1000;
+  animation: modern-menu-fade-in 0.2s ease-out;
+  overflow: hidden;
+}
+
+.modern-navbar-user-menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #0D1B2A 100%);
+  background-size: 200% 100%;
+  animation: modern-shimmer 3s linear infinite;
+}
+
+@keyframes modern-menu-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modern-navbar-user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  color: #0D1B2A;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  font-family: inherit;
+}
+
+.modern-navbar-user-menu-item:hover {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.1) 100%);
+  color: #dc2626;
+  transform: translateX(4px);
+}
+
+.modern-navbar-user-menu-item:active {
+  transform: translateX(2px);
+}
+
+.modern-navbar-user-menu-icon {
+  color: inherit;
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .modern-navbar-container {
+    padding: 0 20px;
+    height: 64px;
+  }
+
+  .modern-navbar-title {
+    font-size: 20px;
+  }
+
+  .modern-navbar-user-name {
+    display: none;
+  }
+
+  .modern-navbar-user-menu {
+    right: -8px;
+    min-width: 160px;
+  }
+
+  .modern-navbar-user-chevron {
+    display: none;
+  }
+}
+

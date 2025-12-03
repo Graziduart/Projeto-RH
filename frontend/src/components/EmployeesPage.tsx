@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Badge } from './ui/badge';
+import { useToast } from '../hooks/useToast';
+import { ConfirmationModal } from './ui/ConfirmationModal';
+import { ModernTable, TableColumn } from './ui/ModernTable';
+import { Plus, Edit, Trash2, Search, RotateCw, User, Briefcase, Building, CreditCard, Calendar, DollarSign } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
-import { Plus, Edit, Trash2, Search, RotateCw } from 'lucide-react';
 import { colaboradoresApi } from '../services/api';
+import './EmployeesPage.css';
 
 interface Employee {
   id: string;
@@ -28,11 +25,14 @@ interface Employee {
 }
 
 export function EmployeesPage() {
+  const { showToast } = useToast();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [employeeToDelete, setEmployeeToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     nome: '',
     cargo: '',
@@ -44,15 +44,10 @@ export function EmployeesPage() {
     ativo: true
   });
 
-  // Função para formatar CPF (000.000.000-00)
   const formatCPF = (value: string): string => {
-    // Remove tudo que não é número
     const numbers = value.replace(/\D/g, '');
-    
-    // Limita a 11 dígitos
     const limitedNumbers = numbers.slice(0, 11);
     
-    // Aplica a máscara
     if (limitedNumbers.length <= 3) {
       return limitedNumbers;
     } else if (limitedNumbers.length <= 6) {
@@ -64,12 +59,10 @@ export function EmployeesPage() {
     }
   };
 
-  // Função para remover formatação do CPF (apenas números)
   const unformatCPF = (value: string): string => {
     return value.replace(/\D/g, '');
   };
 
-  // Handler para mudança no campo CPF
   const handleCPFChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatCPF(e.target.value);
     setFormData({ ...formData, cpf: formatted });
@@ -87,7 +80,6 @@ export function EmployeesPage() {
         setIsLoading(true);
         const response = await colaboradoresApi.getColaboradores();
         if (response.success && response.data) {
-          // Garantir que os dados sejam um array
           const colaboradores = Array.isArray(response.data) ? response.data : [];
           setEmployees(colaboradores);
         } else {
@@ -108,10 +100,9 @@ export function EmployeesPage() {
     e.preventDefault();
     
     try {
-      // Validar CPF antes de enviar
       const cpfNumbers = unformatCPF(formData.cpf);
       if (cpfNumbers.length !== 11) {
-        alert('CPF deve conter exatamente 11 dígitos');
+        showToast.warning('CPF deve conter exatamente 11 dígitos');
         return;
       }
 
@@ -119,14 +110,13 @@ export function EmployeesPage() {
         nome: formData.nome,
         cargo: formData.cargo,
         departamento: formData.departamento || undefined,
-        cpf: cpfNumbers, // Enviar apenas números para o backend
+        cpf: cpfNumbers,
         salario: formData.salario ? parseFloat(formData.salario) : undefined,
         dataNascimento: formData.dataNascimento ? new Date(formData.dataNascimento).toISOString() : undefined,
         dataAdmissao: formData.dataAdmissao ? new Date(formData.dataAdmissao).toISOString() : undefined,
         ativo: formData.ativo
       };
       
-      // Remover campos undefined
       Object.keys(employeeData).forEach(key => {
         if (employeeData[key] === undefined || employeeData[key] === '') {
           delete employeeData[key];
@@ -141,18 +131,25 @@ export function EmployeesPage() {
               ? { ...emp, ...response.data }
               : emp
           ));
+          resetForm();
+          showToast.success('Colaborador atualizado com sucesso!');
+        } else {
+          showToast.error(response.error || 'Erro ao atualizar colaborador');
         }
       } else {
         const response = await colaboradoresApi.createColaborador(employeeData);
         if (response.success && response.data) {
           setEmployees([...employees, response.data]);
+          resetForm();
+          showToast.success('Colaborador criado com sucesso!');
+        } else {
+          showToast.error(response.error || 'Erro ao criar colaborador');
         }
       }
-      
-      resetForm();
     } catch (error) {
       console.error('Erro ao salvar colaborador:', error);
-      alert('Erro ao salvar colaborador. Tente novamente.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao salvar colaborador. Tente novamente.');
     }
   };
 
@@ -173,7 +170,6 @@ export function EmployeesPage() {
 
   const handleEdit = (employee: Employee) => {
     setEditingEmployee(employee);
-    // Formatar CPF ao editar (caso venha sem formatação do backend)
     const cpfFormatted = employee.cpf && (employee.cpf.includes('.') || employee.cpf.includes('-'))
       ? employee.cpf 
       : formatCPF(employee.cpf || '');
@@ -194,168 +190,202 @@ export function EmployeesPage() {
     try {
       const response = await colaboradoresApi.toggleActive(id);
       if (response.success && response.data) {
-        // Atualizar a lista de colaboradores com os dados atualizados
         setEmployees(employees.map(emp => 
-          emp.id === id ? { ...emp, ativo: response.data!.ativo } : emp
+          emp.id === id ? { 
+            ...emp, 
+            ativo: response.data!.ativo,
+            dataDemissao: undefined,
+            dataAdmissao: response.data.dataAdmissao || new Date().toISOString().split('T')[0]
+          } : emp
         ));
-        alert('Colaborador reativado com sucesso!');
+        showToast.success('Colaborador reativado com sucesso!');
       } else {
-        alert('Erro ao reativar colaborador: ' + (response.error || 'Erro desconhecido'));
+        showToast.error('Erro ao reativar colaborador: ' + (response.error || 'Erro desconhecido'));
       }
     } catch (error) {
       console.error('Erro ao reativar colaborador:', error);
-      alert('Erro ao reativar colaborador. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao reativar colaborador. Tente novamente.');
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDemitirClick = (id: string) => {
+    setEmployeeToDelete(id);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDemitir = async () => {
+    if (!employeeToDelete) return;
+    
     try {
-      const response = await colaboradoresApi.deleteColaborador(id);
-      if (response.success) {
-        // Se a mensagem indica desativação, atualizar o estado ao invés de remover
-        // A mensagem pode vir em response.message (do backend) ou response.data.message
-        const message = (response as any).message || response.data?.message || '';
-        if (message && message.includes('desativado')) {
-          setEmployees(employees.map(emp => 
-            emp.id === id ? { ...emp, ativo: false } : emp
-          ));
-          alert(message || 'Colaborador desativado com sucesso');
-        } else {
-          setEmployees(employees.filter(emp => emp.id !== id));
-          alert(message || 'Colaborador excluído com sucesso');
-        }
+      const response = await colaboradoresApi.demitirColaborador(employeeToDelete);
+      if (response.success && response.data) {
+        setEmployees(employees.map(emp => 
+          emp.id === employeeToDelete ? { ...emp, ativo: false, dataDemissao: response.data.dataDemissao } : emp
+        ));
+        showToast.success(response.message || 'Colaborador demitido com sucesso');
+        setShowDeleteConfirm(false);
+        setEmployeeToDelete(null);
       } else {
-        alert('Erro ao excluir colaborador: ' + (response.error || 'Erro desconhecido'));
+        showToast.error('Erro ao demitir colaborador: ' + (response.error || 'Erro desconhecido'));
       }
     } catch (error) {
-      console.error('Erro ao excluir colaborador:', error);
+      console.error('Erro ao demitir colaborador:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-      if (errorMessage.includes('foreign key') || errorMessage.includes('dependências')) {
-        // Se houver dependências, tentar desativar
-        try {
-          const response = await colaboradoresApi.updateColaborador(id, { ativo: false });
-          if (response.success) {
-            setEmployees(employees.map(emp => 
-              emp.id === id ? { ...emp, ativo: false } : emp
-            ));
-            alert('Colaborador desativado (possui dependências)');
-          }
-        } catch (deactivateError) {
-          alert('Não é possível excluir este colaborador pois possui dependências. Tente desativá-lo.');
-        }
-      } else {
-        alert('Erro ao excluir colaborador: ' + errorMessage);
-      }
+      showToast.error('Erro ao demitir colaborador: ' + errorMessage);
     }
   };
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Gestão de Colaboradores</h1>
-          <p className="text-gray-600">Gerencie informações dos colaboradores</p>
-        </div>
+    <div className="employees-wrapper">
+      {/* Actions Bar */}
+      <div className="employees-actions">
         <Dialog open={showForm} onOpenChange={setShowForm}>
           <DialogTrigger asChild>
-            <Button className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
-              <Plus className="w-4 h-4 mr-2" />
-              Novo Colaborador
-            </Button>
+            <button className="employees-add-button modern-button">
+              <Plus size={20} />
+              <span>Novo Colaborador</span>
+            </button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="employees-dialog">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="employees-dialog-title">
                 {editingEmployee ? 'Editar Colaborador' : 'Novo Colaborador'}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="employees-dialog-description">
                 {editingEmployee ? 'Edite as informações do colaborador' : 'Preencha os dados para cadastrar um novo colaborador'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="nome">Nome Completo</Label>
-                <Input
-                  id="nome"
-                  value={formData.nome || ''}
-                  onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                  required
-                />
+            <form onSubmit={handleSubmit} className="employees-form">
+              <div className="employees-form-field">
+                <label htmlFor="emp-nome" className="employees-form-label">
+                  Nome Completo
+                </label>
+                <div className="employees-input-wrapper">
+                  <User className="employees-input-icon" />
+                  <input
+                    id="emp-nome"
+                    type="text"
+                    value={formData.nome || ''}
+                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                    placeholder="Digite o nome completo"
+                    required
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="cargo">Cargo</Label>
-                <Input
-                  id="cargo"
-                  value={formData.cargo || ''}
-                  onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
-                  required
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-cargo" className="employees-form-label">
+                  Cargo
+                </label>
+                <div className="employees-input-wrapper">
+                  <Briefcase className="employees-input-icon" />
+                  <input
+                    id="emp-cargo"
+                    type="text"
+                    value={formData.cargo || ''}
+                    onChange={(e) => setFormData({ ...formData, cargo: e.target.value })}
+                    placeholder="Digite o cargo"
+                    required
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="departamento">Departamento</Label>
-                <Input
-                  id="departamento"
-                  value={formData.departamento || ''}
-                  onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-departamento" className="employees-form-label">
+                  Departamento
+                </label>
+                <div className="employees-input-wrapper">
+                  <Building className="employees-input-icon" />
+                  <input
+                    id="emp-departamento"
+                    type="text"
+                    value={formData.departamento || ''}
+                    onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
+                    placeholder="Digite o departamento"
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="cpf">CPF</Label>
-                <Input
-                  id="cpf"
-                  type="text"
-                  value={formData.cpf || ''}
-                  onChange={handleCPFChange}
-                  placeholder="000.000.000-00"
-                  maxLength={14}
-                  required
-                  pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
-                  title="Digite um CPF válido no formato 000.000.000-00"
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-cpf" className="employees-form-label">
+                  CPF
+                </label>
+                <div className="employees-input-wrapper">
+                  <CreditCard className="employees-input-icon" />
+                  <input
+                    id="emp-cpf"
+                    type="text"
+                    value={formData.cpf || ''}
+                    onChange={handleCPFChange}
+                    placeholder="000.000.000-00"
+                    maxLength={14}
+                    required
+                    className="employees-input modern-input"
+                  />
+                </div>
                 {formData.cpf && unformatCPF(formData.cpf).length !== 11 && (
-                  <p className="text-xs text-red-500">
+                  <p className="employees-form-error">
                     CPF deve conter 11 dígitos
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="dataNascimento">Data de Nascimento</Label>
-                <Input
-                  id="dataNascimento"
-                  type="date"
-                  value={formData.dataNascimento || ''}
-                  onChange={(e) => setFormData({ ...formData, dataNascimento: e.target.value })}
-                  required
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-dataNascimento" className="employees-form-label">
+                  Data de Nascimento
+                </label>
+                <div className="employees-input-wrapper">
+                  <Calendar className="employees-input-icon" />
+                  <input
+                    id="emp-dataNascimento"
+                    type="date"
+                    value={formData.dataNascimento || ''}
+                    onChange={(e) => setFormData({ ...formData, dataNascimento: e.target.value })}
+                    required
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="salario">Salário</Label>
-                <Input
-                  id="salario"
-                  type="number"
-                  step="0.01"
-                  value={formData.salario || ''}
-                  onChange={(e) => setFormData({ ...formData, salario: e.target.value })}
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-salario" className="employees-form-label">
+                  Salário
+                </label>
+                <div className="employees-input-wrapper">
+                  <DollarSign className="employees-input-icon" />
+                  <input
+                    id="emp-salario"
+                    type="number"
+                    step="0.01"
+                    value={formData.salario || ''}
+                    onChange={(e) => setFormData({ ...formData, salario: e.target.value })}
+                    placeholder="0.00"
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="dataAdmissao">Data de Admissão</Label>
-                <Input
-                  id="dataAdmissao"
-                  type="date"
-                  value={formData.dataAdmissao || ''}
-                  onChange={(e) => setFormData({ ...formData, dataAdmissao: e.target.value })}
-                  required
-                />
+              <div className="employees-form-field">
+                <label htmlFor="emp-dataAdmissao" className="employees-form-label">
+                  Data de Admissão
+                </label>
+                <div className="employees-input-wrapper">
+                  <Calendar className="employees-input-icon" />
+                  <input
+                    id="emp-dataAdmissao"
+                    type="date"
+                    value={formData.dataAdmissao || ''}
+                    onChange={(e) => setFormData({ ...formData, dataAdmissao: e.target.value })}
+                    required
+                    className="employees-input modern-input"
+                  />
+                </div>
               </div>
-              <div className="flex justify-end space-x-2">
-                <Button type="button" variant="outline" onClick={resetForm}>
+              <div className="employees-form-actions">
+                <button type="button" onClick={resetForm} className="employees-button-cancel">
                   Cancelar
-                </Button>
-                <Button type="submit" className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
+                </button>
+                <button type="submit" className="employees-button-submit modern-button">
                   {editingEmployee ? 'Atualizar' : 'Cadastrar'}
-                </Button>
+                </button>
               </div>
             </form>
           </DialogContent>
@@ -363,116 +393,97 @@ export function EmployeesPage() {
       </div>
 
       {/* Search */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              placeholder="Buscar colaboradores..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="employees-search-card modern-card">
+        <div className="employees-search-wrapper">
+          <Search className="employees-search-icon" />
+          <input
+            type="text"
+            placeholder="Buscar colaboradores por nome, cargo ou departamento..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="employees-search-input"
+          />
+        </div>
+      </div>
 
       {/* Employees Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de Colaboradores ({filteredEmployees.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center h-32">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0D1B2A]"></div>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Cargo</TableHead>
-                  <TableHead>Departamento</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Data de Admissão</TableHead>
-                  <TableHead>Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredEmployees.map((employee) => (
-                  <TableRow key={employee.id}>
-                    <TableCell className="font-medium">{employee.nome}</TableCell>
-                    <TableCell>{employee.cargo}</TableCell>
-                    <TableCell>{employee.departamento}</TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={employee.ativo ? 'default' : 'secondary'}
-                        className={employee.ativo ? 'bg-green-100 text-green-800' : ''}
-                      >
-                        {employee.ativo ? 'Ativo' : 'Inativo'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{new Date(employee.dataAdmissao).toLocaleDateString('pt-BR')}</TableCell>
-                    <TableCell>
-                      <div className="flex space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(employee)}
-                          title="Editar colaborador"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        {employee.ativo ? (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                title="Excluir colaborador"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja excluir o colaborador {employee.nome}? Esta ação desativará o colaborador.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(employee.id)}
-                                  className="bg-red-600 hover:bg-red-700"
-                                >
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleReactivateColaborador(employee.id)}
-                            className="bg-green-50 hover:bg-green-100 border-green-300"
-                            title="Reativar colaborador"
-                          >
-                            <RotateCw className="w-4 h-4 text-green-600" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <ModernTable<Employee>
+        columns={[
+          {
+            key: 'nome',
+            label: 'Nome',
+            className: 'employees-table-cell-name',
+          },
+          {
+            key: 'cargo',
+            label: 'Cargo',
+          },
+          {
+            key: 'departamento',
+            label: 'Departamento',
+            render: (employee) => employee.departamento || '-',
+          },
+          {
+            key: 'ativo',
+            label: 'Status',
+            render: (employee) => (
+              <span className={`employee-status-badge ${employee.ativo ? 'employee-status-badge-active' : 'employee-status-badge-inactive'}`}>
+                {employee.ativo ? 'Ativo' : 'Inativo'}
+              </span>
+            ),
+          },
+          {
+            key: 'dataAdmissao',
+            label: 'Data de Admissão',
+            render: (employee) => new Date(employee.dataAdmissao).toLocaleDateString('pt-BR'),
+          },
+        ]}
+        data={filteredEmployees}
+        title="Lista de Colaboradores"
+        count={filteredEmployees.length}
+        isLoading={isLoading}
+        emptyMessage="Nenhum colaborador encontrado"
+        renderActions={(employee) => (
+          <>
+            <button
+              onClick={() => handleEdit(employee)}
+              className="employees-action-button employees-action-edit"
+              title="Editar colaborador"
+            >
+                          <Edit size={20} />
+            </button>
+            {employee.ativo ? (
+              <button
+                onClick={() => handleDemitirClick(employee.id)}
+                className="employees-action-button employees-action-delete"
+                title="Demitir colaborador"
+              >
+                            <Trash2 size={20} />
+              </button>
+            ) : (
+              <button
+                onClick={() => handleReactivateColaborador(employee.id)}
+                className="employees-action-button employees-action-reactivate"
+                title="Reativar colaborador"
+              >
+                            <RotateCw size={20} />
+              </button>
+            )}
+          </>
+        )}
+      />
+
+      {/* Modal de Confirmação */}
+      <ConfirmationModal
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Confirmar Demissão"
+        description={employeeToDelete ? `Tem certeza que deseja demitir o colaborador? Esta ação marcará o colaborador como inativo e registrará a data de demissão para cálculo de turnover.` : ''}
+        confirmText="Demitir"
+        cancelText="Cancelar"
+        variant="destructive"
+        onConfirm={handleDemitir}
+      />
     </div>
   );
 }

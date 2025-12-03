@@ -1,0 +1,528 @@
+/* UserManagementPage - Design Moderno */
+
+.user-management-wrapper {
+  width: 100%;
+  animation: modern-fade-in 0.6s ease-out;
+}
+
+/* Actions Bar */
+.user-management-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.user-management-add-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  min-width: auto;
+  height: auto;
+}
+
+/* Search Card */
+.user-management-search-card {
+  margin-bottom: 24px;
+  padding: 20px;
+}
+
+.user-management-search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.user-management-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.user-management-search-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  font-weight: 400;
+}
+
+.user-management-search-input::placeholder {
+  color: #9ca3af;
+}
+
+.user-management-search-input:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+/* Table Card */
+.user-management-table-card {
+  padding: 32px;
+}
+
+.user-management-table-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.user-management-table-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin: 0;
+}
+
+.user-management-table-count {
+  font-size: 16px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.user-management-table-wrapper {
+  overflow-x: auto;
+}
+
+.user-management-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.user-management-table thead {
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%);
+}
+
+.user-management-table thead th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.user-management-table thead th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.user-management-table thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.user-management-table-row {
+  animation: modern-fade-in 0.4s ease-out both;
+  transition: all 0.2s ease;
+}
+
+.user-management-table tbody tr {
+  background: rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.user-management-table tbody tr:hover {
+  background: rgba(13, 27, 42, 0.03);
+  transform: scale(1.01);
+}
+
+.user-management-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.user-management-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+
+.user-management-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
+}
+
+.user-management-table-cell-name {
+  font-weight: 600;
+  color: #0D1B2A;
+}
+
+.user-management-table-cell-email {
+  color: #6b7280;
+}
+
+.user-management-table td {
+  padding: 16px;
+  color: #1f2937;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+/* Badges */
+.user-role-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.user-role-badge-admin {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  color: #991b1b;
+}
+
+.user-role-badge-gestor {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #1e40af;
+}
+
+.user-role-badge-colaborador {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #065f46;
+}
+
+.user-status-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.user-status-badge-active {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #065f46;
+}
+
+.user-status-badge-inactive {
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  color: #4b5563;
+}
+
+/* Actions - Modern Solid Design */
+.user-management-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.user-management-action-button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.user-management-action-button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.4s ease, height 0.4s ease;
+}
+
+.user-management-action-button:hover::before {
+  width: 200%;
+  height: 200%;
+}
+
+.user-management-action-button:hover {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.user-management-action-button:active {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.user-management-action-button svg {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.25s ease;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+}
+
+.user-management-action-button:hover svg {
+  transform: scale(1.15) rotate(5deg);
+}
+
+.user-management-action-edit {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+.user-management-action-edit:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+
+.user-management-action-reactivate {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+}
+
+.user-management-action-reactivate:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+}
+
+.user-management-action-delete {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+}
+
+.user-management-action-delete:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+}
+
+/* Dialog Form */
+.user-management-dialog {
+  max-width: 500px;
+}
+
+.user-management-dialog-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin-bottom: 8px;
+}
+
+.user-management-dialog-description {
+  font-size: 14px;
+  color: #6b7280;
+  margin-bottom: 24px;
+}
+
+.user-management-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.user-management-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-management-form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+}
+
+.user-management-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.user-management-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.user-management-input-wrapper:focus-within .user-management-input-icon {
+  color: #0D1B2A;
+}
+
+.user-management-form-hint {
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.user-management-select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.user-management-select-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.user-management-select {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  font-weight: 400;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239ca3af' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 12px;
+  cursor: pointer;
+}
+
+.user-management-select:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.user-management-select-wrapper:focus-within .user-management-select-icon {
+  color: #0D1B2A;
+}
+
+.user-management-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.user-management-button-cancel {
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.user-management-button-cancel:hover {
+  background: #ffffff;
+  border-color: #d1d5db;
+  color: #0D1B2A;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.user-management-button-submit {
+  padding: 14px 32px;
+  min-width: 140px;
+}
+
+/* Loading */
+.user-management-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 32px;
+  gap: 16px;
+}
+
+.user-management-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(13, 27, 42, 0.1);
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: user-management-spin 1s linear infinite;
+}
+
+@keyframes user-management-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.user-management-loading-text {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.user-management-empty {
+  text-align: center;
+  padding: 64px 32px;
+  color: #9ca3af;
+  font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .user-management-actions {
+    flex-direction: column;
+  }
+
+  .user-management-table-card {
+    padding: 24px;
+  }
+
+  .user-management-table-wrapper {
+    overflow-x: scroll;
+  }
+
+  .user-management-table {
+    min-width: 800px;
+  }
+}
+

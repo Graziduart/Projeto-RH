@@ -48,9 +48,10 @@ export class ReportsApi extends BaseApi {
    * Gera um novo relatório e faz download do arquivo
    * @param type - Tipo de relatório
    * @param filters - Filtros para o relatório
+   * @param reportTitle - Título do relatório para usar no nome do arquivo
    * @returns Promise com sucesso do download
    */
-  async generateReport(type: string, filters: ReportFilters): Promise<ApiResponse<{ downloaded: boolean }>> {
+  async generateReport(type: string, filters: ReportFilters, reportTitle?: string): Promise<ApiResponse<{ downloaded: boolean }>> {
     try {
       const url = `${this.baseURL}/reports/generate`;
       const token = this.getToken();
@@ -75,13 +76,43 @@ export class ReportsApi extends BaseApi {
         // Fazer download do arquivo
         const blob = await response.blob();
         const contentDisposition = response.headers.get('content-disposition');
-        let filename = 'relatorio.xlsx';
+        
+        // Usar o título do relatório se fornecido, caso contrário usar o nome do header ou um padrão
+        let filename = 'Relatório.pdf';
         
         if (contentDisposition) {
           const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
           if (filenameMatch) {
             filename = filenameMatch[1];
           }
+        }
+        
+        // Se um título foi fornecido, usar ele (normalizar para nome de arquivo)
+        if (reportTitle) {
+          // Remover caracteres inválidos para nome de arquivo e normalizar
+          const sanitizedTitle = reportTitle
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+            .replace(/[^a-zA-Z0-9\s-]/g, '') // Remove caracteres especiais
+            .replace(/\s+/g, '_') // Substitui espaços por underscore
+            .toLowerCase();
+          filename = `${sanitizedTitle}.pdf`;
+        } else if (!filename || filename === 'relatorio.pdf') {
+          // Fallback: usar mapeamento de tipos
+          const reportNames: Record<string, string> = {
+            'colaboradores': 'relatorio_colaboradores',
+            'recrutamento': 'relatorio_recrutamento',
+            'avaliacoes': 'relatorio_avaliacoes',
+            'executivo': 'relatorio_executivo',
+            'turnover': 'relatorio_turnover',
+            'diversidade': 'relatorio_diversidade'
+          };
+          filename = `${reportNames[type] || 'relatorio'}.pdf`;
+        }
+        
+        // Garantir que o nome tenha extensão .pdf
+        if (!filename.endsWith('.pdf')) {
+          filename = `${filename}.pdf`;
         }
 
         // Criar link temporário para download
@@ -129,6 +160,14 @@ export class ReportsApi extends BaseApi {
    */
   async downloadReport(id: string, format: 'pdf' | 'excel' | 'csv' = 'pdf'): Promise<ApiResponse<{ url: string }>> {
     return this.request<{ url: string }>(`/reports/${id}/download?format=${format}`);
+  }
+
+  /**
+   * Busca departamentos com dados disponíveis
+   * @returns Promise com lista de departamentos
+   */
+  async getDepartamentosComDados(): Promise<ApiResponse<Array<{ value: string; label: string }>>> {
+    return this.request<Array<{ value: string; label: string }>>('/reports/departamentos');
   }
 }
 

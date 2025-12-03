@@ -1,0 +1,450 @@
+/* EmployeesPage - Design Moderno */
+
+.employees-wrapper {
+  width: 100%;
+  animation: modern-fade-in 0.6s ease-out;
+}
+
+/* Actions Bar */
+.employees-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.employees-add-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  min-width: auto;
+  height: auto;
+}
+
+/* Search Card */
+.employees-search-card {
+  margin-bottom: 24px;
+  padding: 20px;
+}
+
+.employees-search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.employees-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.employees-search-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  font-weight: 400;
+}
+
+.employees-search-input::placeholder {
+  color: #9ca3af;
+}
+
+.employees-search-input:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+/* Table Card */
+.employees-table-card {
+  padding: 32px;
+}
+
+.employees-table-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.employees-table-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin: 0;
+}
+
+.employees-table-count {
+  font-size: 16px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.employees-table-wrapper {
+  overflow-x: auto;
+}
+
+.employees-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.employees-table thead {
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%);
+}
+
+.employees-table thead th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.employees-table thead th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.employees-table thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.employees-table-row {
+  animation: modern-fade-in 0.4s ease-out both;
+  transition: all 0.2s ease;
+}
+
+.employees-table tbody tr {
+  background: rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.employees-table tbody tr:hover {
+  background: rgba(13, 27, 42, 0.03);
+  transform: scale(1.01);
+}
+
+.employees-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.employees-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+
+.employees-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
+}
+
+.employees-table-cell-name {
+  font-weight: 600;
+  color: #0D1B2A;
+}
+
+.employees-table td {
+  padding: 16px;
+  color: #1f2937;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+/* Badges */
+.employee-status-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.employee-status-badge-active {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #065f46;
+}
+
+.employee-status-badge-inactive {
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  color: #4b5563;
+}
+
+/* Actions - Modern Solid Design */
+.employees-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.employees-action-button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.employees-action-button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.4s ease, height 0.4s ease;
+}
+
+.employees-action-button:hover::before {
+  width: 200%;
+  height: 200%;
+}
+
+.employees-action-button:hover {
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.employees-action-button:active {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.employees-action-button svg {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.25s ease;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+}
+
+.employees-action-button:hover svg {
+  transform: scale(1.15) rotate(5deg);
+}
+
+.employees-action-edit {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+.employees-action-edit:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+
+.employees-action-reactivate {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+}
+
+.employees-action-reactivate:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+}
+
+.employees-action-delete {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+}
+
+.employees-action-delete:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+}
+
+/* Dialog Form */
+.employees-dialog {
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.employees-dialog-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin-bottom: 8px;
+}
+
+.employees-dialog-description {
+  font-size: 14px;
+  color: #6b7280;
+  margin-bottom: 24px;
+}
+
+.employees-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.employees-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.employees-form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+}
+
+.employees-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.employees-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.employees-input-wrapper:focus-within .employees-input-icon {
+  color: #0D1B2A;
+}
+
+.employees-form-error {
+  font-size: 12px;
+  color: #ef4444;
+  margin: 0;
+}
+
+.employees-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.employees-button-cancel {
+  padding: 14px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.employees-button-cancel:hover {
+  background: #ffffff;
+  border-color: #d1d5db;
+  color: #0D1B2A;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.employees-button-submit {
+  padding: 14px 32px;
+  min-width: 140px;
+}
+
+/* Loading */
+.employees-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 32px;
+  gap: 16px;
+}
+
+.employees-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(13, 27, 42, 0.1);
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: employees-spin 1s linear infinite;
+}
+
+@keyframes employees-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.employees-loading-text {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.employees-empty {
+  text-align: center;
+  padding: 64px 32px;
+  color: #9ca3af;
+  font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .employees-actions {
+    flex-direction: column;
+  }
+
+  .employees-table-card {
+    padding: 24px;
+  }
+
+  .employees-table-wrapper {
+    overflow-x: scroll;
+  }
+
+  .employees-table {
+    min-width: 800px;
+  }
+}
+

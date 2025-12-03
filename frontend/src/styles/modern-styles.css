@@ -1,0 +1,285 @@
+/* Modern Styles - Estilos Compartilhados para Todo o Sistema */
+
+/* Variáveis CSS Modernas */
+:root {
+  --modern-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #0D1B2A 50%, #1a2837 75%, #2d3748 100%);
+  --modern-gradient-card: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.9) 100%);
+  --modern-gradient-button: linear-gradient(135deg, #0D1B2A 0%, #1a2837 50%, #2d3748 100%);
+  --modern-blur: blur(20px);
+  --modern-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  --modern-shadow-hover: 0 25px 70px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  --modern-border-radius: 24px;
+  --modern-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Card Moderno com Glassmorphism */
+.modern-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: var(--modern-blur);
+  -webkit-backdrop-filter: var(--modern-blur);
+  border-radius: var(--modern-border-radius);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: var(--modern-shadow);
+  padding: 32px;
+  transition: var(--modern-transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.modern-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #0D1B2A 100%);
+  background-size: 200% 100%;
+  animation: modern-shimmer 3s linear infinite;
+}
+
+.modern-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--modern-shadow-hover);
+}
+
+@keyframes modern-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Input Moderno */
+.modern-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: var(--modern-transition);
+  outline: none;
+  font-weight: 400;
+}
+
+.modern-input::placeholder {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.modern-input:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.modern-input:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Botão Moderno */
+.modern-button {
+  width: 100%;
+  height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--modern-gradient-button);
+  background-size: 200% 200%;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: var(--modern-transition);
+  outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 
+    0 4px 14px rgba(13, 27, 42, 0.3),
+    0 0 0 0 rgba(13, 27, 42, 0.2);
+}
+
+.modern-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.modern-button:hover:not(:disabled)::before {
+  left: 100%;
+}
+
+.modern-button:hover:not(:disabled) {
+  background-position: 100% 0;
+  transform: translateY(-2px);
+  box-shadow: 
+    0 8px 20px rgba(13, 27, 42, 0.4),
+    0 0 0 4px rgba(13, 27, 42, 0.1);
+}
+
+.modern-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 
+    0 4px 14px rgba(13, 27, 42, 0.3),
+    0 0 0 0 rgba(13, 27, 42, 0.2);
+}
+
+.modern-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  background-position: 0% 0%;
+}
+
+/* Tabela Moderna */
+.modern-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: var(--modern-blur);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--modern-shadow);
+}
+
+.modern-table thead {
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%);
+}
+
+.modern-table thead th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  color: #ffffff;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.modern-table tbody tr {
+  transition: var(--modern-transition);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.modern-table tbody tr:hover {
+  background-color: rgba(13, 27, 42, 0.03);
+  transform: scale(1.01);
+}
+
+.modern-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.modern-table tbody td {
+  padding: 16px;
+  color: #1f2937;
+  font-size: 14px;
+}
+
+/* Formulário Moderno */
+.modern-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.modern-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modern-form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+}
+
+.modern-form-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.modern-form-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.modern-form-input-wrapper:focus-within .modern-form-input-icon {
+  color: #0D1B2A;
+}
+
+/* Animações */
+@keyframes modern-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modern-slide-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modern-animate-in {
+  animation: modern-fade-in 0.6s ease-out, modern-slide-up 0.6s ease-out;
+}
+
+/* Background Gradiente Animado */
+.modern-gradient-bg {
+  background: var(--modern-gradient-primary);
+  background-size: 400% 400%;
+  animation: modern-gradient-shift 15s ease infinite;
+}
+
+@keyframes modern-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+

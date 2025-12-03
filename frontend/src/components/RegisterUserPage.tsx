@@ -1,86 +1,32 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { userApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
+import { User, Mail, Lock, Shield, ArrowLeft } from 'lucide-react';
+import './RegisterUserPage.css';
 
 export function RegisterUserPage() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
     senha: '',
     confirmSenha: '',
-    perfil: 'COLABORADOR' as 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR',
-    cpf: '',
-    dataNascimento: '',
-    dataAdmissao: '',
+    perfil: 'GESTOR' as 'ADMINISTRADOR' | 'GESTOR',
   });
-
-  // Função para formatar CPF (000.000.000-00)
-  const formatCPF = (value: string): string => {
-    // Remove tudo que não é número
-    const numbers = value.replace(/\D/g, '');
-    
-    // Limita a 11 dígitos
-    const limitedNumbers = numbers.slice(0, 11);
-    
-    // Aplica a máscara
-    if (limitedNumbers.length <= 3) {
-      return limitedNumbers;
-    } else if (limitedNumbers.length <= 6) {
-      return `${limitedNumbers.slice(0, 3)}.${limitedNumbers.slice(3)}`;
-    } else if (limitedNumbers.length <= 9) {
-      return `${limitedNumbers.slice(0, 3)}.${limitedNumbers.slice(3, 6)}.${limitedNumbers.slice(6)}`;
-    } else {
-      return `${limitedNumbers.slice(0, 3)}.${limitedNumbers.slice(3, 6)}.${limitedNumbers.slice(6, 9)}-${limitedNumbers.slice(9, 11)}`;
-    }
-  };
-
-  // Função para remover formatação do CPF (apenas números)
-  const unformatCPF = (value: string): string => {
-    return value.replace(/\D/g, '');
-  };
-
-  // Handler para mudança no campo CPF
-  const handleCPFChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatCPF(e.target.value);
-    setFormData({ ...formData, cpf: formatted });
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validações básicas
     if (formData.senha !== formData.confirmSenha) {
-      alert('As senhas não coincidem');
+      showToast.warning('As senhas não coincidem');
       return;
     }
 
     if (formData.senha.length < 6) {
-      alert('A senha deve ter pelo menos 6 caracteres');
-      return;
-    }
-
-    // Validar CPF
-    const cpfNumbers = unformatCPF(formData.cpf);
-    if (cpfNumbers.length !== 11) {
-      alert('CPF deve conter exatamente 11 dígitos');
-      return;
-    }
-
-    // Validar campos obrigatórios
-    if (!formData.dataNascimento) {
-      alert('Data de nascimento é obrigatória');
-      return;
-    }
-
-    if (!formData.dataAdmissao) {
-      alert('Data de admissão é obrigatória');
+      showToast.warning('A senha deve ter pelo menos 6 caracteres');
       return;
     }
 
@@ -91,171 +37,181 @@ export function RegisterUserPage() {
         email: formData.email,
         senha: formData.senha,
         perfil: formData.perfil,
-        cpf: cpfNumbers, // Enviar apenas números para o backend
-        dataNascimento: new Date(formData.dataNascimento).toISOString(),
-        dataAdmissao: new Date(formData.dataAdmissao).toISOString(),
       });
 
       if (response.success) {
-        alert('Usuário cadastrado com sucesso!');
+        showToast.success('Usuário cadastrado com sucesso!');
         navigate('/users');
       } else {
-        alert(response.error || 'Erro ao cadastrar usuário');
+        showToast.error(response.error || 'Erro ao cadastrar usuário');
       }
     } catch (error) {
       console.error('Erro ao cadastrar usuário:', error);
-      alert('Erro ao cadastrar usuário. Tente novamente.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao cadastrar usuário. Tente novamente.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="p-6">
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="text-2xl">Cadastrar Novo Usuário</CardTitle>
-          <CardDescription>
-            Preencha os dados para cadastrar um novo usuário no sistema
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="nome">Nome</Label>
-              <Input
-                id="nome"
-                type="text"
-                value={formData.nome}
-                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                placeholder="Digite o nome do usuário"
-                required
-              />
+    <div className="register-page-wrapper">
+      <div className="register-page-container">
+        {/* Header */}
+        <div className="register-page-header">
+          <button 
+            onClick={() => navigate('/users')}
+            className="register-page-back-button"
+          >
+            <ArrowLeft size={20} />
+            <span>Voltar</span>
+          </button>
+          <h1 className="register-page-title">Cadastrar Novo Usuário</h1>
+          <p className="register-page-subtitle">
+            Cadastre usuários com perfil de Gestor ou Administrador. Colaboradores devem ser cadastrados no módulo de Colaboradores.
+          </p>
+        </div>
+
+        {/* Form Card */}
+        <div className="register-page-card modern-card">
+          <form onSubmit={handleSubmit} className="register-page-form">
+            {/* Nome */}
+            <div className="register-page-field">
+              <label htmlFor="register-nome" className="register-page-label">
+                Nome
+              </label>
+              <div className="register-page-input-wrapper">
+                <User className="register-page-input-icon" />
+                <input
+                  id="register-nome"
+                  type="text"
+                  value={formData.nome}
+                  onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                  placeholder="Digite o nome do usuário"
+                  required
+                  disabled={isLoading}
+                  className="register-page-input modern-input"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="usuario@exemplo.com"
-                required
-              />
+            {/* Email */}
+            <div className="register-page-field">
+              <label htmlFor="register-email" className="register-page-label">
+                Email
+              </label>
+              <div className="register-page-input-wrapper">
+                <Mail className="register-page-input-icon" />
+                <input
+                  id="register-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="usuario@exemplo.com"
+                  required
+                  disabled={isLoading}
+                  className="register-page-input modern-input"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="senha">Senha</Label>
-              <Input
-                id="senha"
-                type="password"
-                value={formData.senha}
-                onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
-                placeholder="Digite a senha"
-                required
-                minLength={6}
-              />
+            {/* Senha */}
+            <div className="register-page-field">
+              <label htmlFor="register-senha" className="register-page-label">
+                Senha
+              </label>
+              <div className="register-page-input-wrapper">
+                <Lock className="register-page-input-icon" />
+                <input
+                  id="register-senha"
+                  type="password"
+                  value={formData.senha}
+                  onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
+                  placeholder="Digite a senha"
+                  required
+                  minLength={6}
+                  disabled={isLoading}
+                  className="register-page-input modern-input"
+                />
+              </div>
+              <p className="register-page-hint">Mínimo de 6 caracteres</p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirmSenha">Confirmar Senha</Label>
-              <Input
-                id="confirmSenha"
-                type="password"
-                value={formData.confirmSenha}
-                onChange={(e) => setFormData({ ...formData, confirmSenha: e.target.value })}
-                placeholder="Confirme a senha"
-                required
-                minLength={6}
-              />
+            {/* Confirmar Senha */}
+            <div className="register-page-field">
+              <label htmlFor="register-confirmSenha" className="register-page-label">
+                Confirmar Senha
+              </label>
+              <div className="register-page-input-wrapper">
+                <Lock className="register-page-input-icon" />
+                <input
+                  id="register-confirmSenha"
+                  type="password"
+                  value={formData.confirmSenha}
+                  onChange={(e) => setFormData({ ...formData, confirmSenha: e.target.value })}
+                  placeholder="Confirme a senha"
+                  required
+                  minLength={6}
+                  disabled={isLoading}
+                  className="register-page-input modern-input"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="cpf">CPF <span className="text-red-500">*</span></Label>
-              <Input
-                id="cpf"
-                type="text"
-                value={formData.cpf}
-                onChange={handleCPFChange}
-                placeholder="000.000.000-00"
-                required
-                maxLength={14}
-                pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
-                title="Digite um CPF válido no formato 000.000.000-00"
-              />
-              {formData.cpf && unformatCPF(formData.cpf).length !== 11 && (
-                <p className="text-sm text-red-500">
-                  CPF deve conter 11 dígitos
-                </p>
-              )}
+            {/* Perfil */}
+            <div className="register-page-field">
+              <label htmlFor="register-perfil" className="register-page-label">
+                Perfil
+              </label>
+              <div className="register-page-select-wrapper">
+                <Shield className="register-page-select-icon" />
+                <select
+                  id="register-perfil"
+                  value={formData.perfil}
+                  onChange={(e) => setFormData({ ...formData, perfil: e.target.value as 'ADMINISTRADOR' | 'GESTOR' })}
+                  disabled={isLoading}
+                  className="register-page-select modern-input"
+                >
+                  <option value="ADMINISTRADOR">Administrador</option>
+                  <option value="GESTOR">Gestor</option>
+                </select>
+              </div>
+              <p className="register-page-hint">
+                Colaboradores devem ser cadastrados no módulo de Colaboradores
+              </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="dataNascimento">Data de Nascimento <span className="text-red-500">*</span></Label>
-              <Input
-                id="dataNascimento"
-                type="date"
-                value={formData.dataNascimento}
-                onChange={(e) => setFormData({ ...formData, dataNascimento: e.target.value })}
-                required
-                max={new Date().toISOString().split('T')[0]}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="dataAdmissao">Data de Admissão <span className="text-red-500">*</span></Label>
-              <Input
-                id="dataAdmissao"
-                type="date"
-                value={formData.dataAdmissao}
-                onChange={(e) => setFormData({ ...formData, dataAdmissao: e.target.value })}
-                required
-                max={new Date().toISOString().split('T')[0]}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="perfil">Perfil</Label>
-              <Select
-                value={formData.perfil}
-                onValueChange={(value: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR') =>
-                  setFormData({ ...formData, perfil: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ADMINISTRADOR">Administrador</SelectItem>
-                  <SelectItem value="GESTOR">Gestor</SelectItem>
-                  <SelectItem value="COLABORADOR">Colaborador</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex justify-end space-x-2 pt-4">
-              <Button
+            {/* Buttons */}
+            <div className="register-page-actions">
+              <button
                 type="button"
-                variant="outline"
                 onClick={() => navigate('/users')}
                 disabled={isLoading}
+                className="register-page-button-cancel"
               >
                 Cancelar
-              </Button>
-              <Button
+              </button>
+              <button
                 type="submit"
-                className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white"
                 disabled={isLoading}
+                className="register-page-button-submit modern-button"
               >
-                {isLoading ? 'Cadastrando...' : 'Cadastrar'}
-              </Button>
+                {isLoading ? (
+                  <span className="register-page-button-content">
+                    <svg className="register-page-spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="register-page-spinner-circle" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="register-page-spinner-path" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Cadastrando...
+                  </span>
+                ) : (
+                  'Cadastrar'
+                )}
+              </button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
-
-

@@ -10,6 +10,7 @@ import {
   LogOut,
   UserPlus
 } from 'lucide-react';
+import './Sidebar.css';
 
 interface MenuItem {
   id: string;
@@ -60,7 +61,6 @@ export function Sidebar({
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Combinar menu items padrão com items de admin se o usuário for admin
   const menuItems = propMenuItems || defaultMenuItems;
   const isAdmin = userPerfil === 'ADMINISTRADOR';
   const allMenuItems = isAdmin 
@@ -73,89 +73,62 @@ export function Sidebar({
   };
 
   return (
-    <div className="w-64 bg-[#0D1B2A] text-white flex flex-col h-full">
+    <div className="modern-sidebar">
       {/* Header */}
-      <div className="p-6 border-b border-[#1a2837]">
+      <div className="modern-sidebar-header">
         {showLogo && (
-          <div className="flex items-center space-x-3 mb-2">
+          <div className="modern-sidebar-logo">
             {logo ? (
-              <img src={logo} alt="Logo" className="w-8 h-8" />
+              <img src={logo} alt="Logo" className="modern-sidebar-logo-img" />
             ) : (
-              <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">I</span>
+              <div className="modern-sidebar-logo-icon">
+                <span className="modern-sidebar-logo-text">I</span>
               </div>
             )}
-            <h1 className="text-xl font-semibold">{companyName}</h1>
+            <h1 className="modern-sidebar-title">{companyName}</h1>
           </div>
         )}
-        <p className="text-gray-300 text-sm">{companyDescription}</p>
+        <p className="modern-sidebar-description">{companyDescription}</p>
       </div>
 
       {/* User Info */}
       {showUserInfo && (
-        <div style={{ padding: '1rem', borderBottom: '1px solid #1a2837' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ 
-              width: '2.5rem', 
-              height: '2.5rem', 
-              backgroundColor: '#3b82f6', 
-              borderRadius: '50%', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
-            }}>
-              <span style={{ 
-                color: 'white', 
-                fontWeight: '600', 
-                fontSize: '0.875rem' 
-              }}>
-                {userName.charAt(0).toUpperCase()}
-              </span>
-            </div>
-            <div>
-              <p style={{ 
-                fontSize: '0.875rem', 
-                fontWeight: '500', 
-                color: 'white',
-                margin: 0 
-              }}>
-                {userName}
-              </p>
-              <p style={{ 
-                fontSize: '0.75rem', 
-                color: '#9ca3af',
-                margin: 0 
-              }}>
-                {userRole}
-              </p>
-            </div>
+        <div className="modern-sidebar-user">
+          <div className="modern-sidebar-user-avatar">
+            <span className="modern-sidebar-user-avatar-text">
+              {userName.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <div className="modern-sidebar-user-info">
+            <p className="modern-sidebar-user-name">{userName}</p>
+            <p className="modern-sidebar-user-role">{userRole}</p>
           </div>
         </div>
       )}
 
       {/* Navigation */}
-      <nav className="flex-1 p-4">
-        <ul className="space-y-2">
-          {allMenuItems.map((item) => {
+      <nav className="modern-sidebar-nav">
+        <ul className="modern-sidebar-menu">
+          {allMenuItems.map((item, index) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             
             return (
-              <li key={item.id}>
+              <li 
+                key={item.id}
+                style={{ animationDelay: `${index * 0.05}s` }}
+                className="modern-sidebar-menu-item"
+              >
                 <Link
                   to={item.path}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors group ${
-                    isActive 
-                      ? 'bg-[#1a2837] text-white' 
-                      : 'text-gray-300 hover:bg-[#1a2837] hover:text-white'
-                  }`}
+                  className={`modern-sidebar-menu-link ${isActive ? 'modern-sidebar-menu-link-active' : ''}`}
                 >
-                  <div className="flex items-center space-x-3">
-                    <Icon size={20} />
-                    <span>{item.label}</span>
+                  <div className="modern-sidebar-menu-link-content">
+                    <Icon size={20} className="modern-sidebar-menu-icon" />
+                    <span className="modern-sidebar-menu-label">{item.label}</span>
                   </div>
                   {item.badge && (
-                    <span className="bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                    <span className="modern-sidebar-menu-badge">
                       {item.badge}
                     </span>
                   )}
@@ -167,13 +140,13 @@ export function Sidebar({
       </nav>
 
       {/* Logout */}
-      <div className="p-4 border-t border-[#1a2837]">
+      <div className="modern-sidebar-footer">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:bg-[#1a2837] hover:text-white rounded-lg transition-colors group"
+          className="modern-sidebar-logout"
         >
-          <LogOut size={20} />
-          <span>Sair</span>
+          <LogOut size={20} className="modern-sidebar-logout-icon" />
+          <span className="modern-sidebar-logout-text">Sair</span>
         </button>
       </div>
     </div>

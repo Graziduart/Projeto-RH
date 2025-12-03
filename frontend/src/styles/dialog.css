@@ -1,0 +1,64 @@
+/* Centralizar todos os formulários e modais */
+
+.centered-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  -webkit-transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  max-width: 90vw !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
+
+/* Garantir que todos os dialogs de formulário sejam centralizados */
+[data-slot="dialog-content"] {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  -webkit-transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+}
+
+/* Modais de detalhes já estão centralizados via DetailModal.css */
+.detail-modal-content {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  -webkit-transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+}
+
+/* Formulários específicos */
+.user-management-dialog,
+.employees-dialog,
+.recruitment-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  -webkit-transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  max-width: 90vw !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .centered-dialog,
+  [data-slot="dialog-content"],
+  .user-management-dialog,
+  .employees-dialog,
+  .recruitment-dialog {
+    max-width: 95vw !important;
+    max-height: 95vh !important;
+    padding: 16px !important;
+  }
+}
+
+
+

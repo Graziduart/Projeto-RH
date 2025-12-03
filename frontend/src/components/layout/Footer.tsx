@@ -1,5 +1,6 @@
 import React from 'react';
 import { Heart, Github, Linkedin, Mail } from 'lucide-react';
+import './Footer.css';
 
 interface FooterProps {
   showSocialLinks?: boolean;
@@ -15,35 +16,35 @@ export function Footer({
   year = new Date().getFullYear()
 }: FooterProps) {
   return (
-    <footer className="bg-gray-900 text-white">
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer className="modern-footer">
+      <div className="modern-footer-container">
+        <div className="modern-footer-grid">
           {/* Company Info */}
-          <div className="col-span-1 md:col-span-2">
-            <h3 className="text-xl font-semibold mb-4">{companyName}</h3>
-            <p className="text-gray-300 mb-4">
+          <div className="modern-footer-section">
+            <h3>{companyName}</h3>
+            <p>
               Sistema completo de gestão de recursos humanos para empresas modernas.
               Gerencie colaboradores, recrutamento, avaliações e relatórios em uma única plataforma.
             </p>
             {showSocialLinks && (
-              <div className="flex space-x-4">
+              <div className="modern-footer-social">
                 <a 
                   href="#" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="modern-footer-social-link"
                   aria-label="GitHub"
                 >
                   <Github size={20} />
                 </a>
                 <a 
                   href="#" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="modern-footer-social-link"
                   aria-label="LinkedIn"
                 >
                   <Linkedin size={20} />
                 </a>
                 <a 
                   href="#" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="modern-footer-social-link"
                   aria-label="Email"
                 >
                   <Mail size={20} />
@@ -53,36 +54,36 @@ export function Footer({
           </div>
 
           {/* Quick Links */}
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Links Rápidos</h4>
-            <ul className="space-y-2">
-              <li><a href="/dashboard" className="text-gray-300 hover:text-white transition-colors">Dashboard</a></li>
-              <li><a href="/employees" className="text-gray-300 hover:text-white transition-colors">Colaboradores</a></li>
-              <li><a href="/recruitment" className="text-gray-300 hover:text-white transition-colors">Recrutamento</a></li>
-              <li><a href="/reports" className="text-gray-300 hover:text-white transition-colors">Relatórios</a></li>
+          <div className="modern-footer-section">
+            <h4>Links Rápidos</h4>
+            <ul className="modern-footer-links">
+              <li><a href="/dashboard">Dashboard</a></li>
+              <li><a href="/employees">Colaboradores</a></li>
+              <li><a href="/recruitment">Recrutamento</a></li>
+              <li><a href="/reports">Relatórios</a></li>
             </ul>
           </div>
 
           {/* Support */}
-          <div>
-            <h4 className="text-lg font-semibold mb-4">Suporte</h4>
-            <ul className="space-y-2">
-              <li><a href="#" className="text-gray-300 hover:text-white transition-colors">Central de Ajuda</a></li>
-              <li><a href="#" className="text-gray-300 hover:text-white transition-colors">Documentação</a></li>
-              <li><a href="#" className="text-gray-300 hover:text-white transition-colors">Contato</a></li>
-              <li><a href="#" className="text-gray-300 hover:text-white transition-colors">Status do Sistema</a></li>
+          <div className="modern-footer-section">
+            <h4>Suporte</h4>
+            <ul className="modern-footer-links">
+              <li><a href="#">Central de Ajuda</a></li>
+              <li><a href="#">Documentação</a></li>
+              <li><a href="#">Contato</a></li>
+              <li><a href="#">Status do Sistema</a></li>
             </ul>
           </div>
         </div>
 
         {/* Bottom Bar */}
         {showCopyright && (
-          <div className="border-t border-gray-800 mt-8 pt-6 flex flex-col md:flex-row justify-between items-center">
-            <p className="text-gray-400 text-sm">
+          <div className="modern-footer-bottom">
+            <p className="modern-footer-copyright">
               © {year} {companyName}. Todos os direitos reservados.
             </p>
-            <p className="text-gray-400 text-sm flex items-center mt-2 md:mt-0">
-              Feito com <Heart size={16} className="text-red-500 mx-1" /> para empresas
+            <p className="modern-footer-made-with">
+              Feito com <Heart size={16} className="modern-footer-heart" /> para empresas
             </p>
           </div>
         )}

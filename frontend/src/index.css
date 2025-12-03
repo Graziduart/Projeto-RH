@@ -1,4 +1,5 @@
 /* Import all CSS modules */
+@import './styles/modern-styles.css';
 @import './styles/globals.css';
 @import './styles/base.css';
 @import './styles/utilities.css';
@@ -7,9 +8,26 @@
 @import './styles/dashboard.css';
 @import './styles/login.css';
 @import './styles/employees.css';
-@import './styles/performance.css';
 @import './styles/recruitment.css';
 @import './styles/reports.css';
 @import './styles/data-import.css';
 @import './styles/user-management.css';
+
+/* Import component-specific CSS */
+@import './components/layout/MainLayout.css';
+@import './components/layout/Sidebar.css';
+@import './components/layout/Navbar.css';
+@import './components/layout/Footer.css';
+@import './components/Dashboard.css';
+@import './components/RegisterUserPage.css';
+@import './components/UserManagementPage.css';
+@import './components/EmployeesPage.css';
+@import './components/RecruitmentPage.css';
+@import './components/ReportsPage.css';
+@import './components/DataImportPage.css';
+@import './components/ui/ModernTable.css';
+@import './components/ui/ChartTooltip.css';
+@import './components/ui/DetailModal.css';
+@import './components/ui/ConfirmationModal.css';
+@import './styles/dialog.css';
 

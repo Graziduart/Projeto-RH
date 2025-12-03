@@ -150,31 +150,6 @@
   color: #dc2626;
 }
 
-.dark .recruitment-candidate-status.applied {
-  background-color: color-mix(in oklab, #3b82f6 20%, transparent);
-  color: #93c5fd;
-}
-
-.dark .recruitment-candidate-status.screening {
-  background-color: color-mix(in oklab, #d97706 20%, transparent);
-  color: #fbbf24;
-}
-
-.dark .recruitment-candidate-status.interview {
-  background-color: color-mix(in oklab, #6366f1 20%, transparent);
-  color: #a5b4fc;
-}
-
-.dark .recruitment-candidate-status.offer {
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
-  color: #86efac;
-}
-
-.dark .recruitment-candidate-status.rejected {
-  background-color: color-mix(in oklab, #dc2626 20%, transparent);
-  color: #fca5a5;
-}
-
 .recruitment-actions {
   display: flex;
   flex-wrap: wrap;

@@ -4,6 +4,8 @@ export interface Candidato {
   id: string;
   nome: string;
   email: string;
+  cpf?: string;
+  dataNascimento?: string;
   telefone?: string;
   curriculoPath?: string;
   status: 'TRIAGEM' | 'ENTREVISTA' | 'APROVADO' | 'REJEITADO' | 'CONTRATADO';
@@ -22,6 +24,8 @@ export interface Candidato {
 export interface CreateCandidatoData {
   nome: string;
   email: string;
+  cpf: string;
+  dataNascimento: string;
   telefone?: string;
   status?: 'TRIAGEM' | 'ENTREVISTA' | 'APROVADO' | 'REJEITADO' | 'CONTRATADO';
   observacoes?: string;
@@ -31,6 +35,8 @@ export interface CreateCandidatoData {
 export interface UpdateCandidatoData {
   nome?: string;
   email?: string;
+  cpf?: string;
+  dataNascimento?: string;
   telefone?: string;
   status?: 'TRIAGEM' | 'ENTREVISTA' | 'APROVADO' | 'REJEITADO' | 'CONTRATADO';
   observacoes?: string;
@@ -123,6 +129,9 @@ export class CandidatosApi extends BaseApi {
 // Instância singleton
 export const candidatosApi = new CandidatosApi();
 export default candidatosApi;
+
+
+
 
 
 

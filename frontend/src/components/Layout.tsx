@@ -17,7 +17,7 @@ export function Layout({
   children, 
   onLogout, 
   pageTitle = "Dashboard",
-  showNavbar = true,
+  showNavbar = true, // Sempre mostrar navbar por padrão
   showFooter = false,
   showSidebar = true,
   userName: propUserName,
@@ -26,7 +26,7 @@ export function Layout({
   const { user } = useAuth();
   
   // Usar dados do usuário logado se disponível, senão usar props
-  const userName = user?.colaborador?.nome || user?.email?.split('@')[0] || propUserName || "Usuário";
+  const userName = user?.nome || user?.email?.split('@')[0] || propUserName || "Usuário";
   const userRole = user?.perfil === 'ADMINISTRADOR' ? 'Administrador' : 
                    user?.perfil === 'GESTOR' ? 'Gestor' : 
                    user?.perfil === 'COLABORADOR' ? 'Colaborador' : 
@@ -37,7 +37,7 @@ export function Layout({
     <MainLayout
       onLogout={onLogout}
       pageTitle={pageTitle}
-      showNavbar={showNavbar}
+      showNavbar={showNavbar !== false} // Garantir que sempre seja true a menos que explicitamente false
       showFooter={showFooter}
       showSidebar={showSidebar}
       sidebarProps={{

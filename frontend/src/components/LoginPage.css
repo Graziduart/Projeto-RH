@@ -1,0 +1,424 @@
+/* Login Page - Design Moderno e Sofisticado */
+
+.login-page-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #0D1B2A 50%, #1a2837 75%, #2d3748 100%);
+  background-size: 400% 400%;
+  animation: login-page-gradient-shift 15s ease infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Efeitos decorativos de fundo */
+.login-page-wrapper::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: login-page-pattern-move 20s linear infinite;
+  opacity: 0.3;
+}
+
+.login-page-wrapper::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 20% 50%, rgba(102, 126, 234, 0.3) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(118, 75, 162, 0.3) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+@keyframes login-page-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes login-page-pattern-move {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(50px, 50px);
+  }
+}
+
+.login-page-container {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  animation: login-page-fade-in 0.8s ease-out, login-page-slide-up 0.8s ease-out;
+}
+
+@keyframes login-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes login-page-slide-up {
+  from {
+    transform: translateY(30px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Header com Logo */
+.login-page-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.login-page-title {
+  font-size: 42px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ffffff 0%, #e0e7ff 50%, #c7d2fe 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  text-shadow: 0 4px 20px rgba(255, 255, 255, 0.2);
+  animation: login-page-title-glow 3s ease-in-out infinite;
+}
+
+@keyframes login-page-title-glow {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.1);
+  }
+}
+
+.login-page-subtitle {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+/* Card de Login com Glassmorphism */
+.login-page-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 20px 60px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
+    0 1px 0 rgba(255, 255, 255, 0.2) inset;
+  padding: 48px;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-page-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #0D1B2A 100%);
+  background-size: 200% 100%;
+  animation: login-page-shimmer 3s linear infinite;
+}
+
+@keyframes login-page-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.login-page-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    0 25px 70px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
+    0 1px 0 rgba(255, 255, 255, 0.2) inset;
+}
+
+.login-page-card-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.login-page-card-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0D1B2A;
+  margin: 0 0 10px 0;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+
+.login-page-card-description {
+  font-size: 15px;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+/* Formulário */
+.login-page-form {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Campos de Input */
+.login-page-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-page-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0D1B2A;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+}
+
+.login-page-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.login-page-input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: #9ca3af;
+  pointer-events: none;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.login-page-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 48px;
+  font-size: 15px;
+  color: #1f2937;
+  background-color: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  font-weight: 400;
+}
+
+.login-page-input::placeholder {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.login-page-input:focus {
+  background-color: #ffffff;
+  border-color: #0D1B2A;
+  box-shadow: 
+    0 0 0 4px rgba(13, 27, 42, 0.1),
+    0 4px 12px rgba(13, 27, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.login-page-input-wrapper:focus-within .login-page-input-icon {
+  color: #0D1B2A;
+}
+
+.login-page-input:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Botão Moderno */
+.login-page-button {
+  width: 100%;
+  height: 52px;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0D1B2A 0%, #1a2837 50%, #2d3748 100%);
+  background-size: 200% 200%;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 
+    0 4px 14px rgba(13, 27, 42, 0.3),
+    0 0 0 0 rgba(13, 27, 42, 0.2);
+}
+
+.login-page-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.login-page-button:hover:not(:disabled)::before {
+  left: 100%;
+}
+
+.login-page-button:hover:not(:disabled) {
+  background-position: 100% 0;
+  transform: translateY(-2px);
+  box-shadow: 
+    0 8px 20px rgba(13, 27, 42, 0.4),
+    0 0 0 4px rgba(13, 27, 42, 0.1);
+}
+
+.login-page-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 
+    0 4px 14px rgba(13, 27, 42, 0.3),
+    0 0 0 0 rgba(13, 27, 42, 0.2);
+}
+
+.login-page-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  background-position: 0% 0%;
+}
+
+.login-page-button-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Spinner */
+.login-page-spinner {
+  width: 20px;
+  height: 20px;
+  animation: login-page-spin 1s linear infinite;
+}
+
+.login-page-spinner-circle {
+  opacity: 0.25;
+}
+
+.login-page-spinner-path {
+  opacity: 0.75;
+}
+
+@keyframes login-page-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .login-page-wrapper {
+    padding: 16px;
+  }
+
+  .login-page-container {
+    max-width: 100%;
+  }
+
+  .login-page-card {
+    padding: 36px 28px;
+    border-radius: 20px;
+  }
+
+  .login-page-title {
+    font-size: 36px;
+  }
+
+  .login-page-card-title {
+    font-size: 24px;
+  }
+
+  .login-page-form {
+    gap: 24px;
+  }
+}
+
+/* Animações de entrada para campos */
+.login-page-field:nth-child(1) {
+  animation: login-page-field-fade-in 0.6s ease-out 0.2s both;
+}
+
+.login-page-field:nth-child(2) {
+  animation: login-page-field-fade-in 0.6s ease-out 0.3s both;
+}
+
+.login-page-button {
+  animation: login-page-field-fade-in 0.6s ease-out 0.4s both;
+}
+
+@keyframes login-page-field-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

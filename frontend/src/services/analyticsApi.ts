@@ -28,12 +28,6 @@ export interface BackendDashboardData {
     tempoMedioContratacao: number;
     eficienciaRecrutamento: number;
   };
-  desempenho: {
-    distribuicao: Record<string, number>;
-    mediaNotas: number;
-    totalAvaliacoes: number;
-    conceitos: Record<string, number>;
-  };
   turnover: {
     periodo: number;
     totalColaboradores: number;
@@ -70,7 +64,6 @@ export interface DashboardData {
   indiceEngajamento: number;
   processosSeletivosAtivos: number;
   candidatosEmAvaliacao: number;
-  avaliacoesPendentes: number;
   relatoriosGerados: number;
   recentActivities?: Array<{
     id: number;
@@ -98,14 +91,6 @@ export interface AnalyticsData {
       status: string;
       total: number;
     }>;
-  };
-  avaliacoes: {
-    total: number;
-    porStatus: Array<{
-      status: string;
-      total: number;
-    }>;
-    mediaGeral: number;
   };
 }
 

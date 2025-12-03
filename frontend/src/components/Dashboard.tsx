@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Users, UserCheck, UserX, Clock } from 'lucide-react';
+import { Users, UserCheck, UserX, Clock, TrendingUp, Activity } from 'lucide-react';
 import { analyticsApi } from '../services/api';
+import './Dashboard.css';
 
 interface DashboardData {
   totalColaboradores: number;
@@ -10,7 +10,6 @@ interface DashboardData {
   indiceEngajamento: number;
   processosSeletivosAtivos: number;
   candidatosEmAvaliacao: number;
-  avaliacoesPendentes: number;
   relatoriosGerados: number;
   recentActivities: Array<{
     id: number;
@@ -32,39 +31,29 @@ export function Dashboard() {
         if (response.success && response.data) {
           const data = response.data;
           
-          // Mapear dados do backend para o formato esperado pelo frontend
-          // O backend retorna: { resumo: { totalColaboradores, ... }, colaboradores, recrutamento, ... }
           const resumo = data.resumo || {};
           const colaboradores = data.colaboradores || {};
           const recrutamento = data.recrutamento || {};
-          const desempenho = data.desempenho || {};
           const turnover = data.turnover || {};
           
-          // Calcular índice de engajamento a partir dos dados disponíveis
-          // Pode ser taxa de engajamento, participação em avaliações, ou métrica combinada
           let indiceEngajamento = 0;
-          if (data.engajamento?.taxaEngajamento) {
-            indiceEngajamento = data.engajamento.taxaEngajamento * 100; // Converter para porcentagem
-          } else if (data.engajamento?.participacaoAvaliacoes) {
-            indiceEngajamento = data.engajamento.participacaoAvaliacoes * 100;
-          } else if (desempenho.totalAvaliacoes && colaboradores.total) {
-            // Calcular engajamento como % de colaboradores com avaliações
-            indiceEngajamento = (desempenho.totalAvaliacoes / colaboradores.total) * 100;
+          if (data.engajamento?.taxaEngajamento !== undefined) {
+            indiceEngajamento = typeof data.engajamento.taxaEngajamento === 'number' && data.engajamento.taxaEngajamento <= 1
+              ? data.engajamento.taxaEngajamento * 100
+              : data.engajamento.taxaEngajamento;
           }
           
           setDashboardData({
             totalColaboradores: resumo.totalColaboradores ?? colaboradores.total ?? 0,
-            taxaTurnover: resumo.taxaTurnover ?? turnover.taxaTurnover ?? 0,
-            tempoMedioContratacao: resumo.tempoMedioContratacao ?? recrutamento.tempoMedioContratacao ?? 0,
-            indiceEngajamento: Math.round(indiceEngajamento * 100) / 100, // Arredondar para 2 casas decimais
-            processosSeletivosAtivos: resumo.processosAtivos ?? recrutamento.porStatus?.abertos ?? recrutamento.total ?? 0,
-            candidatosEmAvaliacao: resumo.candidatosAtivos ?? recrutamento.candidatos?.ativos ?? recrutamento.candidatos?.total ?? 0,
-            avaliacoesPendentes: desempenho.totalAvaliacoes ?? 0,
-            relatoriosGerados: 0, // Não disponível no backend atual
-            recentActivities: [], // Será implementado futuramente
+            taxaTurnover: Math.round((resumo.taxaTurnover ?? turnover.taxaTurnover ?? 0) * 100) / 100,
+            tempoMedioContratacao: recrutamento.tempoMedioContratacao ?? 0,
+            indiceEngajamento: Math.round(indiceEngajamento * 100) / 100,
+            processosSeletivosAtivos: resumo.processosAtivos ?? recrutamento.porStatus?.abertos ?? 0,
+            candidatosEmAvaliacao: resumo.candidatosAtivos ?? recrutamento.candidatos?.ativos ?? 0,
+            relatoriosGerados: 0,
+            recentActivities: [],
           });
         } else {
-          // Se a API não retornar dados, mostrar valores zerados ao invés de mock
           console.warn('API não retornou dados válidos, usando valores padrão');
           setDashboardData({
             totalColaboradores: 0,
@@ -73,14 +62,12 @@ export function Dashboard() {
             indiceEngajamento: 0,
             processosSeletivosAtivos: 0,
             candidatosEmAvaliacao: 0,
-            avaliacoesPendentes: 0,
             relatoriosGerados: 0,
             recentActivities: [],
           });
         }
       } catch (error) {
         console.error('Erro ao carregar dados do dashboard:', error);
-        // Em caso de erro, mostrar valores zerados
         setDashboardData({
           totalColaboradores: 0,
           taxaTurnover: 0,
@@ -88,7 +75,6 @@ export function Dashboard() {
           indiceEngajamento: 0,
           processosSeletivosAtivos: 0,
           candidatosEmAvaliacao: 0,
-          avaliacoesPendentes: 0,
           relatoriosGerados: 0,
           recentActivities: [],
         });
@@ -102,9 +88,10 @@ export function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0D1B2A]"></div>
+      <div className="dashboard-wrapper">
+        <div className="dashboard-loading">
+          <div className="dashboard-spinner"></div>
+          <p className="dashboard-loading-text">Carregando dados...</p>
         </div>
       </div>
     );
@@ -112,15 +99,14 @@ export function Dashboard() {
 
   if (!dashboardData) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="text-center text-gray-500">
+      <div className="dashboard-wrapper">
+        <div className="dashboard-error">
           Erro ao carregar dados do dashboard
         </div>
       </div>
     );
   }
 
-  // Garantir que todos os valores existam com valores padrão
   const safeData = {
     totalColaboradores: dashboardData.totalColaboradores ?? 0,
     taxaTurnover: dashboardData.taxaTurnover ?? 0,
@@ -128,7 +114,6 @@ export function Dashboard() {
     indiceEngajamento: dashboardData.indiceEngajamento ?? 0,
     processosSeletivosAtivos: dashboardData.processosSeletivosAtivos ?? 0,
     candidatosEmAvaliacao: dashboardData.candidatosEmAvaliacao ?? 0,
-    avaliacoesPendentes: dashboardData.avaliacoesPendentes ?? 0,
     relatoriosGerados: dashboardData.relatoriosGerados ?? 0,
     recentActivities: dashboardData.recentActivities ?? [],
   };
@@ -138,111 +123,114 @@ export function Dashboard() {
       title: 'Total de Colaboradores',
       value: safeData.totalColaboradores.toString(),
       icon: Users,
-      color: 'text-[#0D1B2A]',
-      bgColor: 'bg-gray-50',
+      gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     },
     {
       title: 'Taxa de Turnover',
       value: `${safeData.taxaTurnover}%`,
       icon: UserX,
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
+      gradient: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
     },
     {
       title: 'Tempo Médio de Contratação',
       value: `${safeData.tempoMedioContratacao} dias`,
       icon: Clock,
-      color: 'text-[#0D1B2A]',
-      bgColor: 'bg-gray-50',
+      gradient: 'linear-gradient(135deg, #0D1B2A 0%, #1a2837 100%)',
     },
     {
       title: 'Índice de Engajamento',
       value: `${safeData.indiceEngajamento}%`,
       icon: UserCheck,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
+      gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
     },
   ];
+
   return (
-    <div className="p-6 space-y-6">
+    <div className="dashboard-wrapper">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0D1B2A]">People Analytics</h1>
-          <p className="text-gray-600">Indicadores estratégicos de recursos humanos</p>
-        </div>
-        <div className="text-sm text-gray-500">
-          Última atualização: {new Date().toLocaleString('pt-BR')}
+      <div className="dashboard-header">
+        <div className="dashboard-header-content">
+          <div>
+            <h1 className="dashboard-title">People Analytics</h1>
+            <p className="dashboard-subtitle">Indicadores estratégicos de recursos humanos</p>
+          </div>
+          <div className="dashboard-update-time">
+            <Activity size={16} className="dashboard-update-icon" />
+            <span>Última atualização: {new Date().toLocaleString('pt-BR')}</span>
+          </div>
         </div>
       </div>
 
       {/* KPIs Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="dashboard-kpis">
         {kpis.map((kpi, index) => {
           const Icon = kpi.icon;
           return (
-            <Card key={index}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">{kpi.title}</p>
-                    <p className="text-2xl font-bold text-[#0D1B2A] mt-2">{kpi.value}</p>
-                  </div>
-                  <div className={`${kpi.bgColor} p-3 rounded-full`}>
-                    <Icon className={`w-6 h-6 ${kpi.color}`} />
-                  </div>
+            <div 
+              key={index} 
+              className="dashboard-kpi-card modern-animate-in"
+              style={{ animationDelay: `${index * 0.1}s` }}
+            >
+              <div className="dashboard-kpi-content">
+                <div className="dashboard-kpi-info">
+                  <p className="dashboard-kpi-title">{kpi.title}</p>
+                  <p className="dashboard-kpi-value">{kpi.value}</p>
                 </div>
-              </CardContent>
-            </Card>
+                <div 
+                  className="dashboard-kpi-icon-wrapper"
+                  style={{ background: kpi.gradient }}
+                >
+                  <Icon className="dashboard-kpi-icon" />
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>
 
-      {/* Recent Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Atividades Recentes</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {safeData.recentActivities.map((activity) => (
-              <div key={activity.id} className="flex items-start space-x-3 p-3 rounded-lg bg-gray-50">
-                <div className="w-2 h-2 bg-slate-600 rounded-full mt-2"></div>
-                <div className="flex-1">
-                  <p className="font-medium text-slate-800">{activity.action}</p>
-                  <p className="text-sm text-gray-600">{activity.description}</p>
-                  <p className="text-xs text-gray-500 mt-1">{activity.time}</p>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Estatísticas do Mês</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Processos Seletivos Ativos</span>
-                <span className="font-semibold text-slate-800">{safeData.processosSeletivosAtivos}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Candidatos em Avaliação</span>
-                <span className="font-semibold text-slate-800">{safeData.candidatosEmAvaliacao}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Avaliações Pendentes</span>
-                <span className="font-semibold text-slate-800">{safeData.avaliacoesPendentes}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Relatórios Gerados</span>
-                <span className="font-semibold text-slate-800">{safeData.relatoriosGerados}</span>
-              </div>
+      {/* Stats Cards */}
+      <div className="dashboard-stats">
+        <div className="dashboard-stat-card modern-animate-in" style={{ animationDelay: '0.4s' }}>
+          <div className="dashboard-stat-header">
+            <TrendingUp className="dashboard-stat-header-icon" />
+            <h3 className="dashboard-stat-title">Estatísticas do Mês</h3>
+          </div>
+          <div className="dashboard-stat-content">
+            <div className="dashboard-stat-item">
+              <span className="dashboard-stat-label">Processos Seletivos Ativos</span>
+              <span className="dashboard-stat-value">{safeData.processosSeletivosAtivos}</span>
             </div>
-          </CardContent>
-        </Card>
+            <div className="dashboard-stat-item">
+              <span className="dashboard-stat-label">Candidatos em Avaliação</span>
+              <span className="dashboard-stat-value">{safeData.candidatosEmAvaliacao}</span>
+            </div>
+            <div className="dashboard-stat-item">
+              <span className="dashboard-stat-label">Relatórios Gerados</span>
+              <span className="dashboard-stat-value">{safeData.relatoriosGerados}</span>
+            </div>
+          </div>
+        </div>
+
+        {safeData.recentActivities.length > 0 && (
+          <div className="dashboard-stat-card modern-animate-in" style={{ animationDelay: '0.5s' }}>
+            <div className="dashboard-stat-header">
+              <Activity className="dashboard-stat-header-icon" />
+              <h3 className="dashboard-stat-title">Atividades Recentes</h3>
+            </div>
+            <div className="dashboard-stat-content">
+              {safeData.recentActivities.map((activity) => (
+                <div key={activity.id} className="dashboard-activity-item">
+                  <div className="dashboard-activity-dot"></div>
+                  <div className="dashboard-activity-content">
+                    <p className="dashboard-activity-action">{activity.action}</p>
+                    <p className="dashboard-activity-description">{activity.description}</p>
+                    <p className="dashboard-activity-time">{activity.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

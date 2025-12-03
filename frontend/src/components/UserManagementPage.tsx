@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Badge } from './ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
-import { Plus, Edit, Trash2, Shield, Search, RotateCw } from 'lucide-react';
 import { userApi, User } from '../services/api';
-import { colaboradoresApi, Colaborador } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../hooks/useToast';
+import { ConfirmationModal } from './ui/ConfirmationModal';
+import { ModernTable, TableColumn } from './ui/ModernTable';
+import { Plus, Edit, Trash2, Search, RotateCw, User as UserIcon, Mail, Lock, Shield } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import './UserManagementPage.css';
 
 interface UserDisplay {
   id: string;
@@ -19,68 +14,38 @@ interface UserDisplay {
   email: string;
   role: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
   status: 'Ativo' | 'Inativo';
-  department: string;
   createdDate: string;
-  permissions: string[];
 }
-
-const availablePermissions = [
-  'Criar usuários',
-  'Editar usuários',
-  'Excluir usuários',
-  'Visualizar colaboradores',
-  'Editar colaboradores',
-  'Excluir colaboradores',
-  'Relatórios',
-  'Configurações',
-  'Visualizar próprio perfil'
-];
-
-const rolePermissions = {
-  'Administrador': ['Criar usuários', 'Editar usuários', 'Excluir usuários', 'Visualizar colaboradores', 'Editar colaboradores', 'Excluir colaboradores', 'Relatórios', 'Configurações'],
-  'Gestor': ['Visualizar colaboradores', 'Editar colaboradores', 'Relatórios'],
-  'Colaborador': ['Visualizar próprio perfil']
-};
 
 export function UserManagementPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const isAdmin = user?.perfil === 'ADMINISTRADOR';
   
   const [users, setUsers] = useState<UserDisplay[]>([]);
-  const [colaboradores, setColaboradores] = useState<Colaborador[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingColaboradores, setIsLoadingColaboradores] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showUserForm, setShowUserForm] = useState(false);
-  const [showPermissionsDialog, setShowPermissionsDialog] = useState(false);
   const [editingUser, setEditingUser] = useState<UserDisplay | null>(null);
-  const [editingPermissions, setEditingPermissions] = useState<UserDisplay | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<string | null>(null);
+  const [showReactivateConfirm, setShowReactivateConfirm] = useState(false);
+  const [userToReactivate, setUserToReactivate] = useState<string | null>(null);
   const [userFormData, setUserFormData] = useState({
     nome: '',
     email: '',
     senha: '',
-    role: 'COLABORADOR' as 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR',
-    colaboradorId: ''
+    role: 'GESTOR' as 'ADMINISTRADOR' | 'GESTOR',
   });
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-  // Converter User da API para UserDisplay
   const convertUserToDisplay = (user: User): UserDisplay => {
-    const roleMap = {
-      'ADMINISTRADOR': 'Administrador',
-      'GESTOR': 'Gestor',
-      'COLABORADOR': 'Colaborador'
-    } as const;
-
     return {
       id: user.id,
-      name: user.nome || user.colaborador?.nome || user.email.split('@')[0],
+      name: user.nome || user.email.split('@')[0],
       email: user.email,
       role: user.perfil,
       status: user.ativo ? 'Ativo' : 'Inativo',
-      department: user.colaborador?.departamento || 'N/A',
       createdDate: user.createdAt || new Date().toISOString(),
-      permissions: rolePermissions[roleMap[user.perfil] || 'Colaborador'] || []
     };
   };
 
@@ -107,62 +72,6 @@ export function UserManagementPage() {
     fetchUsers();
   }, []);
 
-  // Carregar colaboradores quando o formulário for aberto
-  useEffect(() => {
-    const fetchColaboradores = async () => {
-      if (showUserForm && !editingUser) {
-        try {
-          setIsLoadingColaboradores(true);
-          
-          // Buscar colaboradores ativos (o backend já retorna o campo 'usuario' se houver)
-          const response = await colaboradoresApi.getColaboradores({ ativo: true });
-          
-          if (response.success && response.data) {
-            const colaboradoresArray = Array.isArray(response.data) ? response.data : [];
-            
-            // Buscar todos os usuários para verificar quais colaboradores já têm usuário
-            const usersResponse = await userApi.getUsers();
-            const allUsers = usersResponse.success && usersResponse.data 
-              ? (Array.isArray(usersResponse.data) ? usersResponse.data : [])
-              : [];
-            
-            // Criar um Set com IDs de colaboradores que já têm usuário
-            const colaboradoresComUsuario = new Set(
-              allUsers
-                .map(user => user.colaborador?.id)
-                .filter((id): id is string => !!id)
-            );
-            
-            // Filtrar apenas colaboradores ativos que NÃO têm usuário associado
-            const colaboradoresSemUsuario = colaboradoresArray.filter(col => {
-              // Verificar se o colaborador está ativo
-              if (!col.ativo) return false;
-              
-              // Verificar se não tem usuário associado (verificar tanto no campo usuario quanto na lista de usuários)
-              const hasUsuarioInField = col.usuario !== null && col.usuario !== undefined;
-              const hasUsuarioInList = colaboradoresComUsuario.has(col.id);
-              
-              return !hasUsuarioInField && !hasUsuarioInList;
-            });
-            
-            setColaboradores(colaboradoresSemUsuario);
-          } else {
-            setColaboradores([]);
-          }
-        } catch (error) {
-          console.error('Erro ao carregar colaboradores:', error);
-          setColaboradores([]);
-        } finally {
-          setIsLoadingColaboradores(false);
-        }
-      } else {
-        // Limpar lista quando o formulário fechar
-        setColaboradores([]);
-      }
-    };
-    fetchColaboradores();
-  }, [showUserForm, editingUser, users]);
-
   const filteredUsers = users.filter(user =>
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -173,51 +82,33 @@ export function UserManagementPage() {
     e.preventDefault();
     
     try {
-    if (editingUser) {
+      if (editingUser) {
         const response = await userApi.updateUser(editingUser.id, {
+          nome: userFormData.nome,
           email: userFormData.email,
           perfil: userFormData.role,
-          colaboradorId: userFormData.colaboradorId || undefined,
         });
         
         if (response.success && response.data) {
-      setUsers(users.map(user => 
-        user.id === editingUser.id 
+          setUsers(users.map(user => 
+            user.id === editingUser.id 
               ? convertUserToDisplay(response.data!)
-          : user
-      ));
+              : user
+          ));
           resetUserForm();
+          showToast.success('Usuário atualizado com sucesso!');
         } else {
-          alert('Erro ao atualizar usuário: ' + (response.error || 'Erro desconhecido'));
+          showToast.error('Erro ao atualizar usuário: ' + (response.error || 'Erro desconhecido'));
         }
-    } else {
-        // Validação: se não há colaboradorId, precisa informar que será necessário criar colaborador
-        const hasColaboradorId = userFormData.colaboradorId && 
-                                 userFormData.colaboradorId !== '';
-        
-        if (!hasColaboradorId) {
-          const confirmar = confirm(
-            'Nenhum colaborador foi selecionado. ' +
-            'Para criar um usuário sem colaborador, será necessário preencher os dados do colaborador. ' +
-            'Deseja continuar? (Nota: Esta funcionalidade ainda não está implementada no formulário)'
-          );
-          if (!confirmar) {
-            return;
-          }
-          alert('Por favor, selecione um colaborador existente ou crie um colaborador primeiro na página de Colaboradores.');
-          return;
-        }
-
+      } else {
         const response = await userApi.createUser({
-          nome: userFormData.nome || undefined,
+          nome: userFormData.nome,
           email: userFormData.email,
           senha: userFormData.senha,
           perfil: userFormData.role,
-          colaboradorId: userFormData.colaboradorId || undefined,
         });
         
         if (response.success && response.data) {
-          // Atualizar lista de usuários
           const refreshResponse = await userApi.getUsers();
           if (refreshResponse.success && refreshResponse.data) {
             const usersArray = Array.isArray(refreshResponse.data) ? refreshResponse.data : [];
@@ -225,16 +116,16 @@ export function UserManagementPage() {
           } else {
             setUsers([...users, convertUserToDisplay(response.data)]);
           }
-          // Limpar a lista de colaboradores para forçar recarregamento na próxima abertura
-          setColaboradores([]);
           resetUserForm();
+          showToast.success('Usuário criado com sucesso!');
         } else {
-          alert('Erro ao criar usuário: ' + (response.error || 'Erro desconhecido'));
+          showToast.error('Erro ao criar usuário: ' + (response.error || 'Erro desconhecido'));
         }
       }
     } catch (error) {
       console.error('Erro ao salvar usuário:', error);
-      alert('Erro ao salvar usuário. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao salvar usuário. Tente novamente.');
     }
   };
 
@@ -243,8 +134,7 @@ export function UserManagementPage() {
       nome: '',
       email: '',
       senha: '',
-      role: 'COLABORADOR',
-      colaboradorId: ''
+      role: 'GESTOR',
     });
     setEditingUser(null);
     setShowUserForm(false);
@@ -252,7 +142,6 @@ export function UserManagementPage() {
 
   const handleEditUser = async (user: UserDisplay) => {
     try {
-      // Buscar dados completos do usuário da API para obter colaboradorId
       const response = await userApi.getUser(user.id);
       if (response.success && response.data) {
         const fullUser = response.data;
@@ -261,152 +150,100 @@ export function UserManagementPage() {
           nome: fullUser.nome || '',
           email: fullUser.email,
           senha: '',
-          role: fullUser.perfil,
-          colaboradorId: fullUser.colaborador?.id || ''
+          role: (fullUser.perfil === 'ADMINISTRADOR' || fullUser.perfil === 'GESTOR') ? fullUser.perfil : 'GESTOR',
         });
         setShowUserForm(true);
       } else {
-        // Fallback: usar dados do display se a API falhar
         setEditingUser(user);
         setUserFormData({
           nome: user.name || '',
           email: user.email,
           senha: '',
-          role: user.role,
-          colaboradorId: ''
+          role: (user.role === 'ADMINISTRADOR' || user.role === 'GESTOR') ? user.role : 'GESTOR',
         });
         setShowUserForm(true);
       }
     } catch (error) {
       console.error('Erro ao carregar dados do usuário:', error);
-      // Fallback: usar dados do display
-    setEditingUser(user);
-    setUserFormData({
-      nome: user.name || '',
-      email: user.email,
-      senha: '',
-      role: user.role,
-      colaboradorId: ''
-    });
-    setShowUserForm(true);
-    }
-  };
-
-  const handleEditPermissions = (user: UserDisplay) => {
-    setEditingPermissions(user);
-    setSelectedPermissions([...user.permissions]);
-    setShowPermissionsDialog(true);
-  };
-
-  const handleSavePermissions = async () => {
-    if (!editingPermissions) return;
-
-    try {
-      // Determinar o perfil baseado nas permissões selecionadas
-      // Se tiver permissões de administrador, definir como ADMINISTRADOR
-      // Se tiver permissões de gestor, definir como GESTOR
-      // Caso contrário, manter o perfil atual ou definir como COLABORADOR
-      let newRole: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR' = editingPermissions.role;
-      
-      const hasAdminPermissions = selectedPermissions.some(p => 
-        ['Criar usuários', 'Editar usuários', 'Excluir usuários', 'Configurações'].includes(p)
-      );
-      const hasGestorPermissions = selectedPermissions.some(p => 
-        ['Editar colaboradores', 'Relatórios'].includes(p) && !hasAdminPermissions
-      );
-
-      if (hasAdminPermissions) {
-        newRole = 'ADMINISTRADOR';
-      } else if (hasGestorPermissions) {
-        newRole = 'GESTOR';
-      } else {
-        newRole = 'COLABORADOR';
-      }
-
-      // Atualizar o perfil do usuário no backend
-      const response = await userApi.updateUser(editingPermissions.id, {
-        perfil: newRole
+      setEditingUser(user);
+      setUserFormData({
+        nome: user.name || '',
+        email: user.email,
+        senha: '',
+        role: (user.role === 'ADMINISTRADOR' || user.role === 'GESTOR') ? user.role : 'GESTOR',
       });
-
-      if (response.success && response.data) {
-        // Atualizar a lista de usuários com os dados atualizados
-        const updatedUser = convertUserToDisplay(response.data);
-      setUsers(users.map(user => 
-          user.id === editingPermissions.id ? updatedUser : user
-        ));
-        alert('Permissões atualizadas com sucesso! O perfil do usuário foi ajustado conforme as permissões selecionadas.');
-      } else {
-        alert('Erro ao atualizar permissões: ' + (response.error || 'Erro desconhecido'));
-      }
-    } catch (error) {
-      console.error('Erro ao salvar permissões:', error);
-      alert('Erro ao salvar permissões. Verifique o console para mais detalhes.');
+      setShowUserForm(true);
     }
-
-    setShowPermissionsDialog(false);
-    setEditingPermissions(null);
-    setSelectedPermissions([]);
   };
 
-  const handleReactivateUser = async (id: string) => {
+  const handleReactivateUserClick = (id: string) => {
+    setUserToReactivate(id);
+    setShowReactivateConfirm(true);
+  };
+
+  const handleReactivateUser = async () => {
+    if (!userToReactivate) return;
+    
     try {
-      const response = await userApi.toggleActive(id);
+      const response = await userApi.toggleActive(userToReactivate);
       if (response.success && response.data) {
-        // Atualizar a lista de usuários com os dados atualizados
         const updatedUser = convertUserToDisplay(response.data);
         setUsers(users.map(user => 
-          user.id === id ? updatedUser : user
+          user.id === userToReactivate ? updatedUser : user
         ));
-        alert('Usuário reativado com sucesso!');
+        showToast.success('Usuário reativado com sucesso!');
+        setShowReactivateConfirm(false);
+        setUserToReactivate(null);
       } else {
-        alert('Erro ao reativar usuário: ' + (response.error || 'Erro desconhecido'));
+        showToast.error('Erro ao reativar usuário: ' + (response.error || 'Erro desconhecido'));
       }
     } catch (error) {
       console.error('Erro ao reativar usuário:', error);
-      alert('Erro ao reativar usuário. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao reativar usuário. Tente novamente.');
     }
   };
 
-  const handleDeleteUser = async (id: string) => {
+  const handleDeleteUserClick = (id: string) => {
+    setUserToDelete(id);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+    
     try {
-      const response = await userApi.deleteUser(id);
+      const response = await userApi.deleteUser(userToDelete);
       if (response.success) {
-        // Recarregar a lista de usuários para garantir dados atualizados
         const refreshResponse = await userApi.getUsers();
         if (refreshResponse.success && refreshResponse.data) {
           const usersArray = Array.isArray(refreshResponse.data) ? refreshResponse.data : [];
           setUsers(usersArray.map(convertUserToDisplay));
         } else {
-          // Fallback: atualizar apenas o status localmente
           setUsers(users.map(user => 
-            user.id === id ? { ...user, status: 'Inativo' } : user
+            user.id === userToDelete ? { ...user, status: 'Inativo' } : user
           ));
         }
         const message = (response as any).message || 'Usuário excluído com sucesso';
-        alert(message);
+        showToast.success(message);
+        setShowDeleteConfirm(false);
+        setUserToDelete(null);
       } else {
-        alert('Erro ao excluir usuário: ' + (response.error || 'Erro desconhecido'));
+        showToast.error('Erro ao excluir usuário: ' + (response.error || 'Erro desconhecido'));
       }
     } catch (error) {
       console.error('Erro ao excluir usuário:', error);
-      alert('Erro ao excluir usuário. Verifique o console para mais detalhes.');
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      showToast.error(errorMessage || 'Erro ao excluir usuário. Tente novamente.');
     }
   };
 
-  const togglePermission = (permission: string) => {
-    if (selectedPermissions.includes(permission)) {
-      setSelectedPermissions(selectedPermissions.filter(p => p !== permission));
-    } else {
-      setSelectedPermissions([...selectedPermissions, permission]);
-    }
-  };
-
-  const getRoleColor = (role: string) => {
+  const getRoleBadgeClass = (role: string) => {
     switch (role) {
-      case 'ADMINISTRADOR': return 'bg-red-100 text-red-800';
-      case 'GESTOR': return 'bg-blue-100 text-blue-800';
-      case 'COLABORADOR': return 'bg-green-100 text-green-800';
-      default: return '';
+      case 'ADMINISTRADOR': return 'user-role-badge-admin';
+      case 'GESTOR': return 'user-role-badge-gestor';
+      case 'COLABORADOR': return 'user-role-badge-colaborador';
+      default: return 'user-role-badge-default';
     }
   };
 
@@ -419,341 +256,224 @@ export function UserManagementPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    return status === 'Ativo' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
-  };
-
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Gestão de Usuários e Permissões</h1>
-          <p className="text-gray-600">Gerencie usuários do sistema e suas permissões</p>
-        </div>
+    <div className="user-management-wrapper">
+      {/* Actions Bar */}
+      <div className="user-management-actions">
         {isAdmin && (
           <Dialog open={showUserForm} onOpenChange={setShowUserForm}>
             <DialogTrigger asChild>
-              <Button className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
-                <Plus className="w-4 h-4 mr-2" />
-                Novo Usuário
-              </Button>
+              <button className="user-management-add-button modern-button">
+                <Plus size={20} />
+                <span>Novo Usuário</span>
+              </button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {editingUser ? 'Editar Usuário' : 'Novo Usuário'}
-              </DialogTitle>
-              <DialogDescription>
-                {editingUser ? 'Edite as informações do usuário' : 'Preencha os dados para criar um novo usuário'}
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleUserSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="nome">Nome</Label>
-                <Input
-                  id="nome"
-                  type="text"
-                  value={userFormData.nome}
-                  onChange={(e) => setUserFormData({ ...userFormData, nome: e.target.value })}
-                  placeholder="Digite o nome do usuário"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={userFormData.email}
-                  onChange={(e) => setUserFormData({ ...userFormData, email: e.target.value })}
-                  required
-                />
-              </div>
-              {!editingUser && (
-                <div className="space-y-2">
-                  <Label htmlFor="senha">Senha</Label>
-                  <Input
-                    id="senha"
-                    type="password"
-                    value={userFormData.senha}
-                    onChange={(e) => setUserFormData({ ...userFormData, senha: e.target.value })}
-                    required={!editingUser}
-                  />
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="role">Perfil de Acesso</Label>
-                <Select
-                  value={userFormData.role || 'COLABORADOR'}
-                  onValueChange={(value: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR') => 
-                    setUserFormData({ ...userFormData, role: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ADMINISTRADOR">Administrador</SelectItem>
-                    <SelectItem value="GESTOR">Gestor</SelectItem>
-                    <SelectItem value="COLABORADOR">Colaborador</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {!editingUser && (
-              <div className="space-y-2">
-                  <Label htmlFor="colaboradorId">Colaborador (Opcional)</Label>
-                  <div className="flex gap-2">
-                <Select
-                      value={userFormData.colaboradorId || ''}
-                      onValueChange={(value: string) => {
-                        setUserFormData({ ...userFormData, colaboradorId: value || '' });
-                      }}
-                      disabled={isLoadingColaboradores}
-                    >
-                      <SelectTrigger className="flex-1">
-                        <SelectValue placeholder={isLoadingColaboradores ? "Carregando..." : "Selecione um colaborador (opcional)"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                        {colaboradores.length === 0 ? (
-                          <div className="px-2 py-1.5 text-sm text-gray-500">
-                            Nenhum colaborador disponível
-                          </div>
-                        ) : (
-                          colaboradores.map((col) => (
-                            <SelectItem key={col.id} value={col.id}>
-                              {col.nome} - {col.cargo}
-                            </SelectItem>
-                          ))
-                        )}
-                  </SelectContent>
-                </Select>
-                    {userFormData.colaboradorId && userFormData.colaboradorId !== '' && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setUserFormData({ ...userFormData, colaboradorId: '' })}
-                        className="px-3"
-                        title="Limpar seleção"
-                      >
-                        Limpar
-                      </Button>
-                    )}
+            <DialogContent className="user-management-dialog">
+              <DialogHeader>
+                <DialogTitle className="user-management-dialog-title">
+                  {editingUser ? 'Editar Usuário' : 'Novo Usuário'}
+                </DialogTitle>
+                <DialogDescription className="user-management-dialog-description">
+                  {editingUser ? 'Edite as informações do usuário' : 'Preencha os dados para criar um novo usuário'}
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleUserSubmit} className="user-management-form">
+                <div className="user-management-form-field">
+                  <label htmlFor="user-nome" className="user-management-form-label">
+                    Nome
+                  </label>
+                  <div className="user-management-input-wrapper">
+                    <UserIcon className="user-management-input-icon" />
+                    <input
+                      id="user-nome"
+                      type="text"
+                      value={userFormData.nome}
+                      onChange={(e) => setUserFormData({ ...userFormData, nome: e.target.value })}
+                      placeholder="Digite o nome do usuário"
+                      required
+                      className="user-management-input modern-input"
+                    />
                   </div>
-                  <p className="text-xs text-gray-500">
-                    Se não selecionar um colaborador, será necessário preencher os dados do colaborador no próximo passo.
+                </div>
+                <div className="user-management-form-field">
+                  <label htmlFor="user-email" className="user-management-form-label">
+                    Email
+                  </label>
+                  <div className="user-management-input-wrapper">
+                    <Mail className="user-management-input-icon" />
+                    <input
+                      id="user-email"
+                      type="email"
+                      value={userFormData.email}
+                      onChange={(e) => setUserFormData({ ...userFormData, email: e.target.value })}
+                      placeholder="usuario@exemplo.com"
+                      required
+                      className="user-management-input modern-input"
+                    />
+                  </div>
+                </div>
+                {!editingUser && (
+                  <div className="user-management-form-field">
+                    <label htmlFor="user-senha" className="user-management-form-label">
+                      Senha
+                    </label>
+                    <div className="user-management-input-wrapper">
+                      <Lock className="user-management-input-icon" />
+                      <input
+                        id="user-senha"
+                        type="password"
+                        value={userFormData.senha}
+                        onChange={(e) => setUserFormData({ ...userFormData, senha: e.target.value })}
+                        placeholder="Digite a senha"
+                        required={!editingUser}
+                        minLength={6}
+                        className="user-management-input modern-input"
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="user-management-form-field">
+                  <label htmlFor="user-role" className="user-management-form-label">
+                    Perfil de Acesso
+                  </label>
+                  <div className="user-management-select-wrapper">
+                    <Shield className="user-management-select-icon" />
+                    <select
+                      id="user-role"
+                      value={userFormData.role || 'GESTOR'}
+                      onChange={(e) => setUserFormData({ ...userFormData, role: e.target.value as 'ADMINISTRADOR' | 'GESTOR' })}
+                      className="user-management-select modern-input"
+                    >
+                      <option value="ADMINISTRADOR">Administrador</option>
+                      <option value="GESTOR">Gestor</option>
+                    </select>
+                  </div>
+                  <p className="user-management-form-hint">
+                    Colaboradores devem ser cadastrados no módulo de Colaboradores
                   </p>
                 </div>
-              )}
-              {editingUser && (
-                <div className="space-y-2">
-                  <Label htmlFor="colaboradorId">Colaborador Associado</Label>
-                  <Input
-                    id="colaboradorId"
-                    value={userFormData.colaboradorId || 'Nenhum colaborador associado'}
-                    disabled
-                    className="bg-gray-50"
-                  />
-                  <p className="text-xs text-gray-500">
-                    O colaborador associado não pode ser alterado. Para alterar, exclua e recrie o usuário.
-                  </p>
-              </div>
-              )}
-              <div className="flex justify-end space-x-2">
-                <Button type="button" variant="outline" onClick={resetUserForm}>
-                  Cancelar
-                </Button>
-                <Button type="submit" className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white">
-                  {editingUser ? 'Atualizar' : 'Cadastrar'}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <div className="user-management-form-actions">
+                  <button type="button" onClick={resetUserForm} className="user-management-button-cancel">
+                    Cancelar
+                  </button>
+                  <button type="submit" className="user-management-button-submit modern-button">
+                    {editingUser ? 'Atualizar' : 'Cadastrar'}
+                  </button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
 
       {/* Search */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              placeholder="Buscar usuários..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="user-management-search-card modern-card">
+        <div className="user-management-search-wrapper">
+          <Search className="user-management-search-icon" />
+          <input
+            type="text"
+            placeholder="Buscar usuários por nome, email ou perfil..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="user-management-search-input"
+          />
+        </div>
+      </div>
 
       {/* Users Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de Usuários ({filteredUsers.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0D1B2A]"></div>
-            </div>
-          ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Perfil</TableHead>
-                <TableHead>Departamento</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Data de Criação</TableHead>
-                <TableHead>Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    <Badge className={getRoleColor(user.role)}>
-                      {getRoleLabel(user.role)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{user.department}</TableCell>
-                  <TableCell>
-                    <Badge className={getStatusColor(user.status)}>
-                      {user.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{new Date(user.createdDate).toLocaleDateString('pt-BR')}</TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditUser(user)}
-                        title="Editar usuário"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditPermissions(user)}
-                        title="Editar permissões"
-                      >
-                        <Shield className="w-4 h-4" />
-                      </Button>
-                      {user.status === 'Inativo' ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleReactivateUser(user.id)}
-                          className="bg-green-50 hover:bg-green-100 border-green-300"
-                          title="Reativar usuário"
-                        >
-                          <RotateCw className="w-4 h-4 text-green-600" />
-                        </Button>
-                      ) : (
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              title="Excluir usuário"
-                            >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Tem certeza que deseja excluir o usuário {user.name}? Esta ação desativará o usuário.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDeleteUser(user.id)}
-                              className="bg-red-600 hover:bg-red-700"
-                            >
-                              Excluir
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          )}
-        </CardContent>
-      </Card>
+      <ModernTable<UserDisplay>
+        columns={[
+          {
+            key: 'name',
+            label: 'Nome',
+            className: 'user-management-table-cell-name',
+          },
+          {
+            key: 'email',
+            label: 'Email',
+            className: 'user-management-table-cell-email',
+          },
+          {
+            key: 'role',
+            label: 'Perfil',
+            render: (user) => (
+              <span className={`user-role-badge ${getRoleBadgeClass(user.role)}`}>
+                {getRoleLabel(user.role)}
+              </span>
+            ),
+          },
+          {
+            key: 'status',
+            label: 'Status',
+            render: (user) => (
+              <span className={`user-status-badge ${user.status === 'Ativo' ? 'user-status-badge-active' : 'user-status-badge-inactive'}`}>
+                {user.status}
+              </span>
+            ),
+          },
+          {
+            key: 'createdDate',
+            label: 'Data de Criação',
+            render: (user) => new Date(user.createdDate).toLocaleDateString('pt-BR'),
+          },
+        ]}
+        data={filteredUsers}
+        title="Lista de Usuários"
+        count={filteredUsers.length}
+        isLoading={isLoading}
+        emptyMessage="Nenhum usuário encontrado"
+        renderActions={(user) => (
+          <>
+            <button
+              onClick={() => handleEditUser(user)}
+              className="user-management-action-button user-management-action-edit"
+              title="Editar usuário"
+            >
+                          <Edit size={20} />
+            </button>
+            {user.status === 'Inativo' ? (
+              <button
+                onClick={() => handleReactivateUserClick(user.id)}
+                className="user-management-action-button user-management-action-reactivate"
+                title="Reativar usuário"
+              >
+                            <RotateCw size={20} />
+              </button>
+            ) : (
+              <button
+                onClick={() => handleDeleteUserClick(user.id)}
+                className="user-management-action-button user-management-action-delete"
+                title="Excluir usuário"
+              >
+                            <Trash2 size={20} />
+              </button>
+            )}
+          </>
+        )}
+      />
 
-      {/* Permissions Dialog */}
-      <Dialog open={showPermissionsDialog} onOpenChange={setShowPermissionsDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Editar Permissões - {editingPermissions?.name}</DialogTitle>
-            <DialogDescription>
-              Selecione as permissões que o usuário deve ter no sistema. O perfil será ajustado automaticamente conforme as permissões selecionadas.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-              <p className="text-sm text-blue-800">
-                <strong>Nota:</strong> As permissões são baseadas no perfil do usuário. Ao salvar, o perfil será atualizado automaticamente:
-              </p>
-              <ul className="text-xs text-blue-700 mt-2 ml-4 list-disc">
-                <li>Permissões de administrador → Perfil: ADMINISTRADOR</li>
-                <li>Permissões de gestor → Perfil: GESTOR</li>
-                <li>Outras permissões → Perfil: COLABORADOR</li>
-              </ul>
-            </div>
-            <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto">
-              {availablePermissions.map((permission) => (
-                <div key={permission} className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id={permission}
-                    checked={selectedPermissions.includes(permission)}
-                    onChange={() => togglePermission(permission)}
-                    className="rounded border-gray-300"
-                  />
-                  <Label htmlFor={permission} className="text-sm cursor-pointer">
-                    {permission}
-                  </Label>
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-end space-x-2 pt-4 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setShowPermissionsDialog(false);
-                  setEditingPermissions(null);
-                  setSelectedPermissions([]);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button
-                onClick={handleSavePermissions}
-                className="bg-[#0D1B2A] hover:bg-[#1a2837] text-white"
-              >
-                Salvar Permissões
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Modais de Confirmação */}
+      <ConfirmationModal
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Confirmar Exclusão"
+        description="Tem certeza que deseja excluir o usuário? Esta ação desativará o usuário."
+        confirmText="Excluir"
+        cancelText="Cancelar"
+        variant="destructive"
+        onConfirm={handleDeleteUser}
+      />
+
+      <ConfirmationModal
+        open={showReactivateConfirm}
+        onOpenChange={setShowReactivateConfirm}
+        title="Confirmar Reativação"
+        description="Tem certeza que deseja reativar este usuário?"
+        confirmText="Reativar"
+        cancelText="Cancelar"
+        variant="default"
+        onConfirm={handleReactivateUser}
+      />
     </div>
   );
 }

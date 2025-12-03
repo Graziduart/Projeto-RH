@@ -3,18 +3,13 @@ import BaseApi, { ApiResponse } from './baseApi';
 interface LoginResponse {
   usuario: {
     id: string;
+    nome?: string;
     email: string;
     perfil: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
-    colaborador?: {
-      id: string;
-      nome: string;
-      cargo: string;
-      departamento: string;
-      empresa?: {
-        id: string;
-        nomeFantasia: string;
-      };
-    };
+    ativo?: boolean;
+    ultimoLogin?: string;
+    createdAt?: string;
+    updatedAt?: string;
   };
   accessToken: string;
   refreshToken: string;
@@ -22,24 +17,13 @@ interface LoginResponse {
 
 interface User {
   id: string;
+  nome?: string;
   email: string;
   perfil: 'ADMINISTRADOR' | 'GESTOR' | 'COLABORADOR';
-  colaborador?: {
-    id: string;
-    nome: string;
-    cargo: string;
-    departamento: string;
-    empresa?: {
-      id: string;
-      nomeFantasia: string;
-      razaoSocial?: string;
-    };
-  };
-  empresa?: {
-    id: string;
-    nomeFantasia: string;
-    razaoSocial?: string;
-  };
+  ativo?: boolean;
+  ultimoLogin?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 /**
@@ -75,12 +59,16 @@ export class AuthApi extends BaseApi {
 
       // Login bem-sucedido
       if (data.success && data.data) {
-        const accessToken = data.data.accessToken;
+        const accessToken = data.data.token || data.data.accessToken;
         const refreshToken = data.data.refreshToken || '';
         
         // Atualizar token em todas as instâncias
-        this.setToken(accessToken);
-        localStorage.setItem('refreshToken', refreshToken);
+        if (accessToken) {
+          this.setToken(accessToken);
+        }
+        if (refreshToken) {
+          localStorage.setItem('refreshToken', refreshToken);
+        }
         
         // Garantir que todas as APIs compartilhem o mesmo token
         this.refreshTokenFromStorage();

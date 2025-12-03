@@ -282,21 +282,6 @@
   color: #d97706;
 }
 
-.dark .file-preview-status.valid {
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
-  color: #86efac;
-}
-
-.dark .file-preview-status.invalid {
-  background-color: color-mix(in oklab, #dc2626 20%, transparent);
-  color: #fca5a5;
-}
-
-.dark .file-preview-status.processing {
-  background-color: color-mix(in oklab, #d97706 20%, transparent);
-  color: #fbbf24;
-}
-
 /* Data Mapping */
 .data-mapping {
   background-color: var(--card);
@@ -427,21 +412,6 @@
 .data-validation-item.success {
   border-color: #bbf7d0;
   background-color: #f0fdf4;
-}
-
-.dark .data-validation-item.error {
-  border-color: #7f1d1d;
-  background-color: color-mix(in oklab, #dc2626 20%, transparent);
-}
-
-.dark .data-validation-item.warning {
-  border-color: #92400e;
-  background-color: color-mix(in oklab, #d97706 20%, transparent);
-}
-
-.dark .data-validation-item.success {
-  border-color: #14532d;
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
 }
 
 .data-validation-icon {
@@ -805,29 +775,4 @@
     grid-template-columns: 1fr;
     gap: 0.5rem;
   }
-}
-
-/* Import Dark Mode */
-.dark .file-upload-area {
-  border-color: var(--border);
-}
-
-.dark .file-upload-area.dragover {
-  border-color: var(--primary);
-  background-color: color-mix(in oklab, var(--primary) 5%, transparent);
-}
-
-.dark .data-validation-item.error {
-  border-color: #7f1d1d;
-  background-color: color-mix(in oklab, #dc2626 20%, transparent);
-}
-
-.dark .data-validation-item.warning {
-  border-color: #92400e;
-  background-color: color-mix(in oklab, #d97706 20%, transparent);
-}
-
-.dark .data-validation-item.success {
-  border-color: #14532d;
-  background-color: color-mix(in oklab, #16a34a 20%, transparent);
 }
